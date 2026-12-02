@@ -1,4 +1,4 @@
-﻿# Renders the app icon (icons/icon-*.svg) to Android launcher PNGs and web icons with headless Chrome.
+# Renders the app icon (icons/icon-*.svg) to Android launcher PNGs and web icons with headless Chrome.
 # Run from the notes-app folder:  powershell -File icons\make-icons.ps1
 $ErrorActionPreference = 'Continue'
 $root = Split-Path -Parent $PSScriptRoot
@@ -10,7 +10,7 @@ function Render-Svg([string]$svgFile, [int]$size, [string]$out, [string]$shape) 
   $svg = [IO.File]::ReadAllText($svgFile)
   # shape: full (square, full bleed), round (circle mask), fg (transparent background, foreground only)
   if ($shape -eq 'fg') { $svg = $svg -replace '<rect id="bg"[^>]*/>', '' }
-  else { $svg = $svg.Replace('viewBox="0 0 108 108"', 'viewBox="17 17 74 74"') }  # legacy and web icons: page fills more of the tile
+  else { $svg = $svg.Replace('viewBox="0 0 108 108"', 'viewBox="10 10 88 88"') }  # legacy and web icons: page fills more of the tile
   $clip = if ($shape -eq 'round') { 'border-radius:50%;overflow:hidden;' } elseif ($shape -eq 'full') { 'border-radius:22%;overflow:hidden;' } else { '' }
   $html = "<!doctype html><html><head><style>html,body{margin:0;background:transparent}div{width:${size}px;height:${size}px;$clip}svg{width:100%;height:100%;display:block}</style></head><body><div>$svg</div></body></html>"
   $page = Join-Path $tmp 'icon.html'

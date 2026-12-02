@@ -54,3 +54,16 @@ body:has(.napp.eink),body:has(.napp.eink) #app{background:#fff}
 .eink .body p.task::before{content:'';position:absolute;left:.1em;top:.3em;width:1em;height:1em;border:2px solid #000;background:#fff}
 .eink .body p.task[data-done="1"]::before{background:#000;box-shadow:inset 0 0 0 2px #fff}
 .eink .body p.task[data-done="1"]{text-decoration:line-through}
+/* superscript / subscript: toolbar glyphs and text */
+.napp .ssx{font:600 15px/1 var(--serif);letter-spacing:0;display:inline-block;pointer-events:none}
+.napp .ssx sup,.napp .ssx sub{font-size:.62em;line-height:0;position:relative;vertical-align:baseline}.napp .ssx sup{top:-.55em}.napp .ssx sub{top:.3em}
+.phone .ssx{font-size:19px}
+.eink .ssx{font-size:18px;font-weight:700}
+.napp .body sup,.napp .body sub,.napp .title sup,.napp .title sub{font-size:.72em;line-height:0}
+/* the phone edit bar now holds seven buttons */
+.phone .bar-edit{justify-content:space-between;padding:0 6px}
+.phone .bar-edit .ib{width:auto;flex:1 1 0;max-width:56px;min-width:40px}
+/* the Boox edit bar: seven tools across the width */
+.eink .bar-edit .tb{min-width:0;padding:0 2px;flex-direction:column;gap:1px;font-size:11.5px;line-height:1.1}
+.eink .bar-edit .tb .i{width:18px;height:18px}
+.eink .bar-edit .tb b,.eink .bar-edit .tb i,.eink .bar-edit .tb s,.eink .bar-edit .ssx{font-size:17px;line-height:18px}

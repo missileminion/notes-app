@@ -222,6 +222,8 @@ function mdInline(s){
   s=s.replace(/(^|[^\\$])\$(?!\s)((?:[^$\\\n]|\\.)*?[^\s\\$])\$(?!\d)/g,(m,pre,tex)=>{mt.push(tex);return pre+'\u0005'+(mt.length-1)+'\u0006'});
   s=s.replace(/\\([\\*`~=<>_$])/g,(m,a)=>{lit.push(a);return '\u0003'+(lit.length-1)+'\u0004'});
   s=esc(s);
+  /* subscript and superscript are stored as <sub>/<sup>, which Obsidian and GitHub both show */
+  for(let k=0;k<3;k++)s=s.replace(/&lt;(sub|sup)&gt;((?:(?!&lt;\/?su[bp]&gt;)[\s\S])*?)&lt;\/\1&gt;/g,'<$1>$2</$1>');
   s=s.replace(/&lt;!--(c\w+)--&gt;([\s\S]*?)&lt;!--\/\1--&gt;/g,'<span class="cmk" data-c="$1">$2</span>');
   s=s.replace(/\[([^\]]+)\]\(([^)\s]*)\)/g,'<a class="wl" href="$2" onclick="return false">$1</a>');
   s=s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/~~(.+?)~~/g,'<s>$1</s>').replace(/==(.+?)==/g,'<mark class="hl">$1</mark>');
@@ -234,7 +236,7 @@ const SKIP_UI=c=>c.classList&&(c.classList.contains('chip')||c.classList.contain
 function domInlineToMd(n,raw){
   let s='';
   n.childNodes.forEach(c=>{
-    if(c.nodeType===3){let t=c.nodeValue.replace(/[\u200B\u2060]/g,'').replace(/\u00A0/g,' ');if(!raw)t=t.replace(/\\/g,'\\\\').replace(/\*/g,'\\*').replace(/`/g,'\\`').replace(/\$/g,'\\$').replace(/~~/g,'\\~\\~').replace(/==/g,'\\=\\=').replace(/<!--/g,'\\<!--');s+=t;return}
+    if(c.nodeType===3){let t=c.nodeValue.replace(/[\u200B\u2060]/g,'').replace(/\u00A0/g,' ');if(!raw)t=t.replace(/\\/g,'\\\\').replace(/\*/g,'\\*').replace(/`/g,'\\`').replace(/\$/g,'\\$').replace(/~~/g,'\\~\\~').replace(/==/g,'\\=\\=').replace(/<!--/g,'\\<!--').replace(/<(\/?su[bp]>)/gi,'\\<$1');s+=t;return}
     if(c.nodeType!==1)return;
     const t=c.tagName;
     if(SKIP_UI(c))return;
@@ -247,12 +249,13 @@ function domInlineToMd(n,raw){
     else if(t==='EM'||t==='I')s+='*'+i+'*';
     else if(t==='S'||t==='STRIKE'||t==='DEL')s+='~~'+i+'~~';
     else if(t==='MARK')s+='=='+i+'==';
+    else if(t==='SUB'||t==='SUP'){const tg=t.toLowerCase();s+=i?'<'+tg+'>'+i+'</'+tg+'>':''}
     else if(t==='SPAN'&&c.dataset.c)s+='<!--'+c.dataset.c+'-->'+i+'<!--/'+c.dataset.c+'-->';
     else s+=i;
   });
   return s;
 }
-const plain=md=>String(md||'').replace(/<!--\/?c\w+-->/g,'').replace(/[*_~=`$]/g,'');
+const plain=md=>String(md||'').replace(/<!--\/?c\w+-->/g,'').replace(/<\/?su[bp]>/g,'').replace(/[*_~=`$]/g,'');
 const blockText=b=>b.rows?b.rows.map(r=>r.c.map(plain).join(' ')).join(' '):plain(b.x||'')+' '+plain(b.cap||'');
 const noteText=n=>n.title+' '+n.blocks.map(blockText).join(' ');
 const notePreview=n=>{const b=n.blocks.find(b=>(b.x||b.rows)&&b.k!=='code'&&b.k!=='math'&&b.k!=='diagram');return b?(b.rows?'Table: '+plain(b.rows[0].c.join(', ')):plain(b.x)):'Empty note'};

@@ -408,7 +408,7 @@ class EditorBase{
   if(!tn||tn.nodeType!==3)return false;
   const ph=elOf(tn).closest('pre');if(ph)return false;
   const before=tn.data.slice(0,o);
-  const rules=[[/\*\*([^*]+)\*\*$/,'strong'],[/~~([^~]+)~~$/,'s'],[/==([^=]+)==$/,'mark'],[/`([^`]+)`$/,'code'],[/(^|[^\\$])\$(?!\s)([^$\n]*[^\s$])\$$/,'math',1],[/(^|[^*])\*([^*\s][^*]*)\*$/,'em',1],[/(^|[^_\w])_([^_\s][^_]*)_$/,'em',1]];
+  const rules=[[/\*\*([^*]+)\*\*$/,'strong'],[/~~([^~]+)~~$/,'s'],[/==([^=]+)==$/,'mark'],[/`([^`]+)`$/,'code'],[/(^|[^\\$])\$(?!\s)([^$\n]*[^\s$])\$$/,'math',1],[/(^|[^*])\*([^*\s][^*]*)\*$/,'em',1],[/(^|[^_\w])_([^_\s][^_]*)_$/,'em',1],[/(^|[^\^\\])\^([^\^\s](?:[^\^]*[^\^\s])?)\^$/,'sup',1],[/(^|[^~\\])~([^~\s](?:[^~]*[^~\s])?)~$/,'sub',1]];
   for(const [re,tag,lead] of rules){
    const m=before.match(re);if(!m)continue;
    const ld=lead?m[1].length:0,inner=lead?m[2]:m[1],start=before.length-(m[0].length-ld);
@@ -730,6 +730,7 @@ class EditorBase{
   if(c==='highlight')return this.toggleHighlight();
   if(c==='code'){if(!this.selInBody())return;const s=getSelection(),el=wrapIn(s.getRangeAt(0),'code');if(el){s.removeAllRanges();const nr=document.createRange();nr.selectNodeContents(el);s.addRange(nr)}return this.saveNote()}
   if(c==='link'){const s=getSelection(),a=elOf(s.anchorNode);if(a&&a.closest('a'))this.exec('unlink');else if(this.selInBody())this.exec('createLink','#');return}
+  if(c==='superscript'||c==='subscript'){const other=c==='superscript'?'subscript':'superscript';try{if(document.queryCommandState(other))document.execCommand(other)}catch(err){}return this.exec(c)}
   if(c==='insertOrderedList')return this.toggleListKind('ol');
   if(c==='insertUnorderedList')return this.toggleListKind('ul');
   this.exec(c);
@@ -854,7 +855,7 @@ class EditorBase{
    if(t.closest&&t.closest('.body')&&!t.closest('.thr')){
     let later=false;
     if(e.inputType==='insertText'&&e.data!=null){
-     if(/[*~=`_$]/.test(e.data)&&this.inlineRules()){}
+     if(/[*~=`_$^]/.test(e.data)&&this.inlineRules()){}
      else if(e.data===' '){later=true;setTimeout(()=>{this.blockRules();this.saveNote();this.onSel()},0)}
     }
     const pre=elOf(getSelection().anchorNode)&&elOf(getSelection().anchorNode).closest('pre');if(pre){this.fixPre(pre);scheduleCodeHL()}
@@ -888,6 +889,8 @@ class EditorBase{
    if(mod&&!e.shiftKey&&/^[bi]$/i.test(e.key)){e.preventDefault();this.exec(e.key.toLowerCase()==='b'?'bold':'italic')}
    else if(mod&&e.shiftKey&&/^x$/i.test(e.key)){e.preventDefault();this.exec('strikeThrough')}
    else if(mod&&e.shiftKey&&/^h$/i.test(e.key)){e.preventDefault();this.toggleHighlight()}
+   else if(mod&&!e.altKey&&(e.key==='.'||(e.shiftKey&&(e.key==='+'||e.key==='=')))){e.preventDefault();this.toolCmd('superscript')}
+   else if(mod&&!e.altKey&&!e.shiftKey&&(e.key===','||e.key==='=')){e.preventDefault();this.toolCmd('subscript')}
    else if(mod&&e.altKey&&/^[0-3]$/.test(e.key)){e.preventDefault();this.block(e.key==='0'?'p':'h'+e.key)}
   });
   /* Android keyboards often send Enter without a usable keydown: catch it as an input event instead */

@@ -28,6 +28,10 @@ window.runUiTest=async function(){
   await type('[] task a');await enter();await enter();
   await type('```matlab');await enter();await type('x = 1; % c');await enter();await enter();await enter();
   await type('|a|b|');await enter();await wait(60);
+  /* subscript and superscript: typing shortcuts and the toolbar button */
+  caretEnd(A.body());await type('Water is H~2~O and area is m^2^ ok');await wait(40);
+  {const tn=getSelection().anchorNode;const rg=document.createRange();const off=tn.data.lastIndexOf('ok');rg.setStart(tn,off);rg.setEnd(tn,off+2);getSelection().removeAllRanges();getSelection().addRange(rg);A.toolCmd('superscript');await wait(40);caretEnd(A.body());}
+  await enter();
   A.saveNote();await wait(1500);
   let md=noteMd(S.notes[nid]);
   ok('title saved',S.notes[nid].title==='Beam test',S.notes[nid].title);
@@ -41,6 +45,12 @@ window.runUiTest=async function(){
   ok('code block shortcut keeps typed code',/```matlab\nx = 1; % c\n```/.test(md),md);
   ok('table shortcut',/\| a \| b \|\n\| --- \| --- \|/.test(md),md);
   ok('no browser styling junk saved',!/font|style=|<span/.test(md),md);
+  ok('subscript shortcut ~2~',/H<sub>2<\/sub>O/.test(md),md);
+  ok('superscript shortcut ^2^',/m<sup>2<\/sup>/.test(md),md);
+  ok('superscript toolbar button',/<sup>ok<\/sup>/.test(md),md);
+  ok('sub/sup render back from markdown',/<sub>2<\/sub>/.test(blocksToHtml({blocks:mdToBlocks('H<sub>2</sub>O')}))&&/<sup>2<\/sup>/.test(blocksToHtml({blocks:mdToBlocks('x<sup>2</sup>')})));
+  ok('typed literal <sub> text stays text',/&lt;sub&gt;/.test(mdInline(domInlineToMd((()=>{const d=document.createElement('p');d.textContent='a <sub>b</sub>';return d})()))));
+  ok('superscript button shows on',(()=>{const bt=A.root.querySelector('.r-tl [data-cmd=superscript]');return !!bt})());
   /* rich blocks */
   caretEnd(A.body());A.doInsert('math');await wait(eink?250:120);
   if(A.st.rich){const ta=A.rich.ov.querySelector('.r-rtext');ta.value='E=mc^2';ta.dispatchEvent(new Event('input',{bubbles:true}));await wait(300);ok('math editor preview',/katex/.test(A.rich.ov.querySelector('.r-rprev').innerHTML),A.rich.ov.querySelector('.r-rprev').textContent);A.closeRich(true)}else ok('math editor opens',false);
