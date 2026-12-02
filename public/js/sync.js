@@ -179,6 +179,9 @@ async function githubSync(dev){
     /* notebooks: folders with notes but no _notebook.json become notebooks */
     Object.values(remNote).forEach(r=>{
       if(dirNb[r.dir])return;
+      /* reuse a notebook already made for this folder (a retried sync must not make a second one) */
+      const have=Object.values(S.nbs).find(n=>!n.gone&&!remNb[n.id]&&(sane(n.name)||'Untitled notebook')===r.dir);
+      if(have){dirNb[r.dir]=have.id;return}
       const id=uid('nb'),seqMax=Math.max(0,...Object.values(S.nbs).map(n=>n.seq||0))+1;
       S.nbs[id]={id,name:r.dir,sym:'circle',seq:seqMax};dirNb[r.dir]=id;S.nbsDirty=true;
     });
@@ -297,7 +300,7 @@ async function runSync(dev,manual=true){
 }
 
 /* ============ local storage (IndexedDB) ============ */
-let _db=null,_persistTimer=null,_persistedFiles=new Set();
+let _db=null,_persistTimer=null,_persistedFiles=new Set();const _savedNotes=new Map(),_savedNbs=new Map();
 function dbOpen(){return new Promise((ok,no)=>{const r=indexedDB.open('notes-app',1);r.onupgradeneeded=()=>{['notes','nbs','files','meta'].forEach(s=>r.result.createObjectStore(s))};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 function dbAll(db,store){return new Promise(ok=>{const out={},c=db.transaction(store,'readonly').objectStore(store).openCursor();c.onsuccess=()=>{const cur=c.result;if(cur){out[cur.key]=cur.value;cur.continue()}else ok(out)};c.onerror=()=>ok(out)})}
 async function loadLocal(dev){
@@ -308,6 +311,8 @@ async function loadLocal(dev){
     if(m.base)dev.store.base=m.base;
     dev.last=m.last||0;
     Object.keys(dev.store.files).forEach(h=>_persistedFiles.add(h));
+    Object.values(dev.store.notes).forEach(n=>_savedNotes.set(n.id,JSON.stringify(n)));
+    Object.values(dev.store.nbs).forEach(n=>_savedNbs.set(n.id,JSON.stringify(n)));
   }catch(e){console.warn('local storage unavailable',e)}
 }
 function persistSoon(){clearTimeout(_persistTimer);_persistTimer=setTimeout(persistNow,400)}
@@ -318,8 +323,13 @@ function persistNow(){
     try{
       const tx=_db.transaction(['notes','nbs','files','meta'],'readwrite');
       const ns=tx.objectStore('notes'),bs=tx.objectStore('nbs'),fs=tx.objectStore('files'),ms=tx.objectStore('meta');
-      ns.clear();Object.values(dev.store.notes).forEach(n=>ns.put(n,n.id));
-      bs.clear();Object.values(dev.store.nbs).forEach(n=>bs.put(n,n.id));
+      /* write only what changed since the last save (light on slow storage) */
+      const put=(store,map,cache)=>{
+        const seen=new Set();
+        Object.values(map).forEach(o=>{seen.add(o.id);const j=JSON.stringify(o);if(cache.get(o.id)!==j){store.put(o,o.id);cache.set(o.id,j)}});
+        [...cache.keys()].forEach(id=>{if(!seen.has(id)){store.delete(id);cache.delete(id)}});
+      };
+      put(ns,dev.store.notes,_savedNotes);put(bs,dev.store.nbs,_savedNbs);
       Object.keys(dev.store.files).forEach(h=>{if(!_persistedFiles.has(h)){fs.put(dev.store.files[h],h);_persistedFiles.add(h)}});
       ms.put(dev.store.base,'base');ms.put(dev.last,'last');
       tx.oncomplete=()=>ok();tx.onerror=()=>ok();

@@ -65,9 +65,7 @@ class SemApp extends EditorBase{
 </main>
 <div class="scrim2" data-a="sym-done" hidden></div><div class="symov r-symov" hidden></div><div class="scrim2 r-vscrim" data-a="vault-close" hidden></div><div class="vault r-vault" hidden></div>
 </div>`}
- shellPhone(){return `<div class="bz"></div><div class="scr nt r-scr" tabindex="-1" data-pages="closed" data-mode="read" data-review="off" data-sel="0" data-bar="none">
-<div class="hole"></div>
-<div class="sb"><span>9:41</span><span class="r"><svg width="17" height="12" viewBox="0 0 17 12"><path d="M1 11V8M5 11V6M9 11V3.5M13 11V1" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M1 4a10 10 0 0 1 14 0M3.5 6.8a6.5 6.5 0 0 1 9 0M6 9.4a3 3 0 0 1 4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span class="bat"><i></i></span></span></div>
+ shellPhone(){return `<div class="scr nt r-scr" tabindex="-1" data-pages="closed" data-mode="read" data-review="off" data-sel="0" data-bar="none">
 <div class="app">
 <nav class="rail r-rail" aria-label="Notebooks"></nav>
 <main class="main">
@@ -84,7 +82,7 @@ class SemApp extends EditorBase{
 <div class="menu gearm r-gearm" role="menu" aria-label="Settings">${gearMenuHtml(true)}</div>
 <div class="menu morem r-morem" role="menu" aria-label="More"><div class="lbl" style="padding:6px 10px 4px">Insert</div>${insMenuHtml()}<div class="lbl" style="padding:10px 10px 4px">This note</div><button class="mi" role="menuitem" data-a="note-arch">Archive this note</button><button class="mi danger" role="menuitem" data-a="note-trash">Move to trash</button></div>
 <div class="scrim2" data-a="sym-done" hidden></div><div class="symov r-symov" hidden></div><div class="scrim2 r-vscrim" data-a="vault-close" hidden></div><div class="vault r-vault" hidden></div>
-<div class="kb r-kb"></div><div class="gest"></div>
+
 </div>`}
  /* ---------- theme and list settings ---------- */
  themeNow(){const p=this.st.themePref;return p==='system'?(sysDark&&sysDark.matches?'dark':'light'):p}
@@ -379,10 +377,10 @@ class SemApp extends EditorBase{
   const was=menu.classList.contains('open');this.closeMenus();
   if(!was){
    const host=menu.offsetParent||this.root,br=btn.getBoundingClientRect(),hr=host.getBoundingClientRect(),k=hr.width/host.offsetWidth;
-   if(place==='right'){menu.style.left=((br.right-hr.left)/k+8)+'px';menu.style.top=Math.max(8,(br.top-hr.top)/k-120)+'px';menu.style.bottom='auto'}
-   else if(place==='left'){menu.style.left='auto';menu.style.right='10px';menu.style.top=((br.bottom-hr.top)/k+6)+'px'}
-   else{menu.style.left=Math.max(8,(br.left-hr.left)/k)+'px';menu.style.top=((br.bottom-hr.top)/k+6)+'px'}
-   menu.classList.add('open');btn.setAttribute('aria-expanded','true');
+   if(place==='right'){menu.style.right='auto';menu.style.left=((br.right-hr.left)/k+8)+'px';menu.style.top=Math.max(8,(br.top-hr.top)/k-120)+'px';menu.style.bottom='auto'}
+   else if(place==='left'){menu.style.left='auto';menu.style.right='10px';menu.style.top=((br.bottom-hr.top)/k+6)+'px';menu.style.bottom='auto'}
+   else{menu.style.left=Math.max(8,(br.left-hr.left)/k)+'px';menu.style.right='auto';menu.style.top=((br.bottom-hr.top)/k+6)+'px';menu.style.bottom='auto'}
+   menu.classList.add('open');btn.setAttribute('aria-expanded','true');this.fitMenu(menu);
   }
  }
  doInsert(v){
@@ -398,16 +396,7 @@ class SemApp extends EditorBase{
   else if(v==='hr')this.exec('insertHorizontalRule');
  }
  /* ---------- phone keyboard (the approved faux Android keyboard, typing for real) ---------- */
- buildKb(){
-  const st=this.st,K=(k,l,c)=>`<button class="k ${c||''}" data-k="${k}">${l!=null?l:k}</button>`;
-  const rows=st.layer==='sym'?['1234567890','#*-_>[]=~`','()/:;"!?']:st.layer==='sym2'?['@$%&+\\|^{}','<>[]/*-+=_','.,:;!?']:['qwertyuiop','asdfghjkl','zxcvbnm'];
-  const ch=s=>s.split('').map(k=>K(k,st.shift&&st.layer==='abc'?k.toUpperCase():k)).join('');
-  let h=`<div class="sug"><span>the</span><span>and</span><span>that</span><button class="hidekb" data-k="hide" aria-label="Hide keyboard">${ICON('cd')}</button></div>`;
-  h+=`<div class="kr" style="margin-top:0">${ch(rows[0])}</div><div class="kr pad">${ch(rows[1])}</div>`;
-  h+=`<div class="kr">${st.layer==='abc'?K('shift',ICON('up'),'w'):K(st.layer==='sym'?'sym2':'sym','=\\<','w')}${ch(rows[2])}${K('bs',ICON('bs'),'w')}</div>`;
-  h+=`<div class="kr">${st.layer==='abc'?K('sym','?123','w2'):K('abc','abc','w2')}${K(',',',')}${K('space','','sps')}${K('.','.')}${K('go',ICON('ret'),'go')}</div>`;
-  this.r('kb').innerHTML=h;
- }
+ buildKb(){}
  key(k){
   const a=document.activeElement,st=this.st;
   if(k==='hide'){if(this.mode()==='edit')this.exitEdit();else if(this.mode()==='compose')this.closeComposer();else if(this.mode()==='rich')this.closeRich(true);else{this.setMode('read');if(a&&a.blur)a.blur()}return}
@@ -520,8 +509,8 @@ class SemApp extends EditorBase{
   const act=t.closest('[data-act]');if(act&&act.closest('.thr')){const th=act.closest('.thr');if(act.dataset.act==='fold'){st.openThr.delete(th.dataset.c);st.expandAll=false;this.paint()}else this.resolve(th.dataset.c);return}
   const task=t.closest('p.task');if(task&&t===task&&e.offsetX<30){task.dataset.done=task.dataset.done==='1'?'0':'1';this.saveNote();return}
   const th=t.closest('[data-theme]');if(th&&th.closest('.r-gearm')){this.setThemePref(th.dataset.theme);return}
-  const ig=t.closest('.r-gearm [data-ig]');if(ig){st.ig=ig.dataset.ig;this.applySettings();return}
-  const isp=t.closest('.r-gearm [data-isp]');if(isp){st.isp=isp.dataset.isp;this.applySettings();return}
+  const ig=t.closest('.r-gearm [data-ig]');if(ig){st.ig=ig.dataset.ig;this.applySettings();bus.emit('prefs',this);return}
+  const isp=t.closest('.r-gearm [data-isp]');if(isp){st.isp=isp.dataset.isp;this.applySettings();bus.emit('prefs',this);return}
   const sty=t.closest('[data-blk]');if(sty){this.block(sty.dataset.blk);this.closeMenus();return}
   const ins=t.closest('[data-ins]');if(ins){this.doInsert(ins.dataset.ins);return}
   const cmd=t.closest('[data-cmd]');if(cmd&&cmd.closest('.r-tl')){this.toolCmd(cmd.dataset.cmd);return}
@@ -557,8 +546,8 @@ class SemApp extends EditorBase{
    case 'nb-edit':return this.openSym(st.nb);
    case 'set-sym':return this.setSym(id);
    case 'sym-done':return this.symDone();
-   case 'gear':{const m=this.r('gearm'),was=m.classList.contains('open');this.closeMenus();if(!was){if(this.k==='web'){m.style.left='78px';m.style.top='auto';m.style.bottom='12px';m.classList.add('open')}else{m.style.left='64px';m.style.top='auto';m.style.bottom='96px';m.classList.add('open')}}return}
-   case 'more':{const m=this.r('morem'),was=m.classList.contains('open');this.closeMenus();if(!was){m.style.left='auto';m.style.right='12px';m.style.top='84px';m.classList.add('open')}return}
+   case 'gear':{const m=this.r('gearm'),was=m.classList.contains('open');this.closeMenus();if(!was){if(this.k==='web'){m.style.left='78px';m.style.top='auto';m.style.bottom='12px';m.classList.add('open')}else{m.style.left='64px';m.style.right='auto';m.style.top='auto';m.style.bottom='16px';m.classList.add('open')}this.fitMenu(m)}return}
+   case 'more':{const m=this.r('morem'),was=m.classList.contains('open');this.closeMenus();if(!was){m.style.left='auto';m.style.right='12px';m.style.top='64px';m.style.bottom='auto';m.classList.add('open');this.fitMenu(m)}return}
    case 'sty':return this.toggleMenu(this.r('stym'),a);
    case 'ins':return this.toggleMenu(this.r('insm'),a);
    case 'sync':if(!this.dev.gh)return openSettings();return runSync(this.dev,true);

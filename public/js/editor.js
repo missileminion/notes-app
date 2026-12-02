@@ -16,8 +16,8 @@ function wrapIn(rg,tag,props){
   return el;
 }
 function caretAt(node,off){const s=getSelection(),r=document.createRange();r.setStart(node,off);r.collapse(true);s.removeAllRanges();s.addRange(r)}
-function caretStart(el){const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);const t=w.nextNode();t?caretAt(t,0):caretAt(el,0)}
-function caretEnd(el){const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r)}
+function caretStart(el){const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest('[data-ui],[contenteditable=false]')!==null&&el.contains(n.parentElement.closest('[data-ui],[contenteditable=false]'))?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});const t=w.nextNode();t?caretAt(t,0):caretAt(el,0)}
+function caretEnd(el){const r=document.createRange();r.selectNodeContents(el);const ui=el.lastElementChild;if(ui&&ui.dataset&&ui.dataset.ui!==undefined)r.setEndBefore(ui);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r)}
 const zwEmpty=el=>!el.textContent.replace(/[\u200B\u2060]/g,'').trim()&&!el.querySelector('img,.math,figure');
 const COPYSVG='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="11" height="12" rx="1.5"/><path d="M5 16V5.5A1.5 1.5 0 0 1 6.5 4H15"/></svg>';
 const KB_STYLES=[...LIST_STYLES];
@@ -99,6 +99,19 @@ class EditorBase{
  mode(){return this.wrap.dataset.mode||'read'}
  setMode(m){this.wrap.dataset.mode=m;this.updateBar()}
  layout(){}
+ /* keep an open menu inside the app: shift it left or up when it would run past an edge */
+ fitMenu(m){
+  const host=m.offsetParent||this.wrap;if(!host)return;
+  const hr=host.getBoundingClientRect(),k=hr.width/host.offsetWidth||1,pad=8;
+  let r=m.getBoundingClientRect();
+  if(r.right>hr.right-pad){m.style.left=Math.max(pad,m.offsetLeft-(r.right-(hr.right-pad))/k)+'px';m.style.right='auto'}
+  r=m.getBoundingClientRect();
+  if(r.left<hr.left+pad){m.style.left=pad+'px';m.style.right='auto'}
+  r=m.getBoundingClientRect();
+  if(r.bottom>hr.bottom-pad){m.style.top=Math.max(pad,m.offsetTop-(r.bottom-(hr.bottom-pad))/k)+'px';m.style.bottom='auto'}
+  r=m.getBoundingClientRect();
+  if(r.top<hr.top+pad){m.style.top=pad+'px';m.style.bottom='auto'}
+ }
  /* ---------- archive, trash, delete forever (nothing is removed unless you remove it from Trash) ---------- */
  setState(kind,id,state){
   const it=(kind==='nb'?this.S.nbs:this.S.notes)[id];if(!it||it.gone)return;
@@ -140,6 +153,10 @@ class EditorBase{
   const s=getSelection();
   const keep=(fn)=>{const an=s.anchorNode,ao=s.anchorOffset,had=s.rangeCount&&body.contains(an);fn();if(had&&an.isConnected)caretAt(an,Math.min(ao,an.nodeType===3?an.data.length:an.childNodes.length))};
   keep(()=>{
+   /* browsers copy computed styles into new lines (font, styled spans); notes are plain markdown, so drop them */
+   body.querySelectorAll('font').forEach(unwrap);
+   body.querySelectorAll('span').forEach(sp=>{if(!sp.className&&!sp.dataset.c&&!sp.dataset.tex)unwrap(sp)});
+   body.querySelectorAll('p[style],li[style],h1[style],h2[style],h3[style],blockquote[style],pre[style],b[style],i[style],strong[style],em[style]').forEach(x=>x.removeAttribute('style'));
    [...body.querySelectorAll('ul>ul,ul>ol,ol>ul,ol>ol')].forEach(l=>{const p=l.previousElementSibling;if(p&&p.tagName==='LI')p.appendChild(l);else{const li=document.createElement('li');l.before(li);li.appendChild(l)}});
    [...body.children].forEach(el=>{
     if(el.tagName==='P'&&el.querySelector('ul,ol,h1,h2,h3,blockquote,pre,p,div,figure'))unwrap(el);
@@ -149,7 +166,7 @@ class EditorBase{
    });
    [...body.querySelectorAll('ul,ol')].forEach(l=>{if(!l.children.length)l.remove()});
    [...body.children].forEach(el=>{
-    if(el.tagName==='PRE'&&el.nextElementSibling&&el.nextElementSibling.tagName==='PRE'&&(el.dataset.lang||'')===(el.nextElementSibling.dataset.lang||'')){
+    if(el.tagName==='PRE'&&el.nextElementSibling&&el.nextElementSibling.tagName==='PRE'&&(el.dataset.lang||'')===(el.nextElementSibling.dataset.lang||'')&&(!el.nextElementSibling.dataset.id||el.nextElementSibling.dataset.id===el.dataset.id)){
      const n=el.nextElementSibling;$$('.cpy',el).forEach(x=>x.remove());$$('.cpy',n).forEach(x=>x.remove());
      el.appendChild(document.createTextNode('\n'+n.textContent));n.remove();
     }
@@ -170,8 +187,7 @@ class EditorBase{
  /* ---------- rich blocks: math, diagrams, code ---------- */
  renderRich(scope){
   scope=scope||this.body();if(!scope)return;
-  if(!window.katex&&!libTried.katex&&$$('.math,.mathb',scope).length)loadLib('katex').then(()=>this.renderRich(scope));
-  if(!window.mermaid&&!libTried.mermaid&&$$('.dgm',scope).length)loadLib('mermaid').then(()=>this.renderRich(scope));
+  if(!window.katex&&!libDone.katex&&$$('.math,.mathb',scope).length)loadLib('katex').then(()=>{if(scope.isConnected)this.renderRich(scope)});
   $$('.math,.mathb',scope).forEach(el=>{
    const tex=el.dataset.tex||'';
    if(window.katex){try{katex.render(tex||'\\square',el,{throwOnError:true,displayMode:el.classList.contains('mathb'),output:'html'});el.classList.remove('err')}catch(e){el.textContent=(el.classList.contains('mathb')?'$$ ':'$')+tex+(el.classList.contains('mathb')?' $$':'$');el.classList.add('err');el.title=String(e.message).slice(0,120)}}
@@ -197,7 +213,7 @@ class EditorBase{
  renderDiagram(el){
   const src=(el.dataset.src||'').trim();delete el.dataset.td;
   if(!src){el.innerHTML='<div class="dg-empty">Empty diagram. Tap to write Mermaid.</div>';return}
-  if(!window.mermaid&&!libTried.mermaid){el.innerHTML='<div class="dg-empty">Loading diagram…</div>';return}
+  if(!window.mermaid&&!libDone.mermaid){el.innerHTML='<div class="dg-empty">Loading diagram…</div>';loadLib('mermaid').then(()=>{if(el.isConnected)this.renderDiagram(el)});return}
   if(!window.mermaid){el.innerHTML='<div class="dg-err">Diagram engine did not load'+(window.__vendorError?' ('+esc(window.__vendorError)+')':'')+'. Open this page in Chrome, Edge or Safari. Source:</div><pre class="dg-src"></pre>';el.querySelector('.dg-src').textContent=src;return}
   const T=this.mmInit(),key=T+'|'+src;
   const put=(svg)=>{
@@ -268,6 +284,7 @@ class EditorBase{
   const pv=this.rich.ov.querySelector('.r-rprev'),t=this.rich.ov.querySelector('.r-rtext');
   if(R.kind==='math'){
    const isB=R.el.classList.contains('mathb');pv.className='rv-prev r-rprev';
+   if(!window.katex){if(!libDone.katex){pv.textContent='Loading math…';loadLib('katex').then(()=>this.richPreview())}else{pv.textContent='Math engine did not load.';pv.classList.add('err')}return}
    try{katex.render(t.value||'\\square',pv,{throwOnError:true,displayMode:isB});pv.classList.remove('err')}catch(e){pv.textContent=String(e.message).replace(/^KaTeX parse error: /,'');pv.classList.add('err')}
   }else{
    const clone=document.createElement('div');clone.className='dgm';clone.dataset.src=R.view?R.el.dataset.src:t.value;
@@ -405,9 +422,11 @@ class EditorBase{
   return false;
  }
  blockRules(){
-  const s=getSelection(),tn=s.anchorNode;if(!tn||tn.nodeType!==3)return;
-  const blk=elOf(tn).closest('p,li');if(!blk||blk.tagName==='LI'||tn.parentNode!==blk||blk.firstChild!==tn||blk.classList.contains('task'))return;
-  const before=tn.data.slice(0,s.anchorOffset).replace(/\u00A0/g,' ');
+  this.normalize(this.body());
+  const s=getSelection(),tn=s.anchorNode;if(!tn||tn.nodeType!==3||!s.isCollapsed)return;
+  const blk=elOf(tn).closest('p,li,h1,h2,h3,blockquote,pre,td,th,figcaption');if(!blk||blk.tagName!=='P'||blk.parentElement!==this.body()||blk.classList.contains('task'))return;
+  const lead=document.createRange();lead.setStart(blk,0);lead.setEnd(tn,s.anchorOffset);
+  const before=lead.toString().replace(/[\u200B\u2060]/g,'').replace(/\u00A0/g,' ');
   let cmd=null,arg=null,m,ls=null;
   if(m=before.match(/^(#{1,3}) $/)){cmd='formatBlock';arg='<h'+m[1].length+'>'}
   else if(/^[-*] $/.test(before))cmd='insertUnorderedList';
@@ -418,7 +437,7 @@ class EditorBase{
   else if(/^> $/.test(before)){cmd='formatBlock';arg='<blockquote>'}
   else if(/^\[ ?\] $/.test(before))cmd='task';
   if(!cmd)return;
-  tn.deleteData(0,before.length);
+  lead.deleteContents();
   if(zwEmpty(blk))blk.innerHTML='<br>';
   const r=document.createRange();r.setStart(blk,0);r.collapse(true);s.removeAllRanges();s.addRange(r);
   if(cmd==='task'){blk.classList.add('task');blk.dataset.done='0';blk.dataset.lv='0'}
@@ -581,7 +600,7 @@ class EditorBase{
   m.innerHTML='<div class="lbl" style="padding:6px 10px 4px">List style</div><button class="mi" role="menuitem" data-ls="bullet"><span class="pv">• Bullets</span><span class="pre">•  ◦  ▪</span></button>'+LIST_STYLES.map(s=>`<button class="mi" role="menuitem" data-ls="${s[0]}"><span class="pv">${s[1]}</span><span class="pre">${s[2]}</span></button>`).join('');
   const br=btn.getBoundingClientRect(),hr=this.wrap.getBoundingClientRect(),k=hr.width/this.wrap.offsetWidth||1;
   m.style.left=Math.max(8,Math.min((br.left-hr.left)/k-80,this.wrap.offsetWidth-240))+'px';m.style.top=((br.bottom-hr.top)/k+6)+'px';m.style.bottom='auto';
-  m.classList.add('open');
+  m.classList.add('open');this.fitMenu(m);
  }
  /* ---------- tables ---------- */
  cellInfo(cell){const tr=cell.parentElement,tb=tr.closest('table');return {tr,tb,ri:[...tb.rows].indexOf(tr),ci:[...tr.cells].indexOf(cell)}}
@@ -851,6 +870,7 @@ class EditorBase{
    if(!(t.matches('.body')||t.closest&&t.closest('.body')))return;
    if(e.key==='Tab'){if(this.onTabKey(e))return}
    if(e.key==='Enter'&&!e.shiftKey){
+    this._kdEnter=Date.now();
     if(this.onEnterKey(e)){this.saveNote();return}
     setTimeout(()=>{const el=this.curBlock(),p=el&&el.closest('p.task');if(p&&p.previousElementSibling&&p.previousElementSibling.classList.contains('task'))p.dataset.done='0';this.saveNote();this.updateListBar();this.placeGrip()},0);
    }
@@ -869,6 +889,13 @@ class EditorBase{
    else if(mod&&e.shiftKey&&/^x$/i.test(e.key)){e.preventDefault();this.exec('strikeThrough')}
    else if(mod&&e.shiftKey&&/^h$/i.test(e.key)){e.preventDefault();this.toggleHighlight()}
    else if(mod&&e.altKey&&/^[0-3]$/.test(e.key)){e.preventDefault();this.block(e.key==='0'?'p':'h'+e.key)}
+  });
+  /* Android keyboards often send Enter without a usable keydown: catch it as an input event instead */
+  root.addEventListener('beforeinput',e=>{
+   if(e.inputType!=='insertParagraph'||Date.now()-(this._kdEnter||0)<300)return;
+   const t=e.target;if(!(t.closest&&t.closest('.body'))||t.closest('.thr'))return;
+   if(this.onEnterKey({preventDefault:()=>e.preventDefault(),shiftKey:false})){e.preventDefault();this.saveNote();return}
+   setTimeout(()=>{const el=this.curBlock(),p=el&&el.closest('p.task');if(p&&p.previousElementSibling&&p.previousElementSibling.classList.contains('task'))p.dataset.done='0';this.saveNote();this.updateListBar();this.placeGrip()},0);
   });
   root.addEventListener('paste',e=>{if(e.target.matches&&e.target.matches('.body,.body *')&&!e.target.matches('.r-rtext'))this.paste(e)});
   root.addEventListener('dragover',e=>{if([...(e.dataTransfer&&e.dataTransfer.types||[])].includes('Files'))e.preventDefault()});

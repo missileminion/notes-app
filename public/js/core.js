@@ -175,7 +175,7 @@ function mdToBlocks(md){
     }
     const b=push(parseBlockMd(l));i++;unit=0;
   }
-  return mergeCode(out);
+  return out;
 }
 const PRE={p:'',h1:'# ',h2:'## ',h3:'### ',q:'> '};
 const tblMd=b=>{
@@ -184,7 +184,7 @@ const tblMd=b=>{
   const sep='| '+Array.from({length:w},(_,i)=>({c:':---:',r:'---:',l:':---'}[b.align&&b.align[i]]||'---')).join(' | ')+' |';
   return [line(b.rows[0]),sep,...b.rows.slice(1).map(line)].join('\n');
 };
-function blockMd(b){
+function blockMd(b,num){
   const ind=' '.repeat(4*(b.lv||0));
   switch(b.k){
    case 'hr':return '---';
@@ -195,18 +195,24 @@ function blockMd(b){
    case 'img':return '!['+(b.cap||'')+'](attachments/'+b.src+'.'+(b.ext||'png')+(b.w&&b.w!=='full'?' "'+b.w+'"':'')+')';
    case 'task':return ind+'- ['+(b.done?'x':' ')+'] '+b.x;
    case 'ul':return ind+'- '+b.x;
-   case 'ol':return ind+'1. '+b.x;
+   case 'ol':return ind+(num||1)+'. '+b.x;
    default:return PRE[b.k]+b.x;
   }
 }
 const isList=b=>b&&(b.k==='ul'||b.k==='ol'||b.k==='task');
 function noteMd(n){
-  let out='# '+n.title+'\n\n',prev=null;
+  let out='# '+n.title+'\n\n',prev=null,cnt=[],wrote=false;
   n.blocks.forEach((b,i)=>{
+    /* numbered items count 1, 2, 3 per level, so the file reads correctly in any editor */
+    let num=1;
+    if(!isList(b))cnt=[];
+    else{const lv=b.lv||0;cnt.length=Math.min(cnt.length,lv+1);if(b.k==='ol'){num=(cnt[lv]&&cnt[lv].k==='ol')?cnt[lv].n+1:1;cnt[lv]={k:'ol',n:num}}else cnt[lv]={k:b.k,n:0}}
     let pre='';
     if(b.k==='ol'&&b.ls&&b.ls!=='num'&&(!prev||!isList(prev)||(b.lv||0)===0&&prev.k!=='ol'))pre='<!--list-style:'+b.ls+'-->\n';
     if(b.cf)pre+='<!--conflict:'+b.cf+'-->\n';
-    out+=(i?(prev&&isList(prev)&&isList(b)?'\n':'\n\n'):'')+pre+blockMd(b);prev=b;
+    /* an empty paragraph has no markdown form: it only separates what is around it */
+    if(b.k==='p'&&!String(b.x||'').trim()){prev=b;return}
+    out+=(wrote?(prev&&isList(prev)&&isList(b)?'\n':'\n\n'):'')+pre+blockMd(b,num);prev=b;wrote=true;
   });
   return out+'\n';
 }
@@ -326,7 +332,7 @@ function htmlToBlocks(body){
     out.push(cf(el,{id:idOf(el),k:'p',x:inl(el)}));
   });
   if(!out.length)out.push({id:uid('b'),k:'p',x:''});
-  return mergeCode(out);
+  return out;
 }
 
 /* ============ time labels ============ */
@@ -335,7 +341,7 @@ function dayLabel(ms){
   const diff=Math.round((sod(n)-sod(d))/D);
   if(diff<=0)return 'Today';if(diff===1)return 'Yesterday';
   if(diff<7)return d.toLocaleDateString('en-US',{weekday:'short'});
-  return 'Last week';
+  return d.toLocaleDateString('en-US',d.getFullYear()===n.getFullYear()?{month:'short',day:'numeric'}:{month:'short',day:'numeric',year:'numeric'});
 }
 const clock=ms=>new Date(ms).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
 const ago=ms=>{const s=Math.round((Date.now()-ms)/1000);return s<5?'just now':s<60?s+' s ago':Math.round(s/60)+' min ago'};

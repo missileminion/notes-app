@@ -20,13 +20,14 @@ const sysDark=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
 if(sysDark&&sysDark.addEventListener)sysDark.addEventListener('change',()=>apps.forEach(a=>a.applyTheme&&a.applyTheme()));
 
 /* math and diagram libraries load only when a note needs them (the Boox build stays light) */
-const libTried={};
+const libTried={},libDone={};
 function loadLib(name){
   if(libTried[name])return libTried[name];
   libTried[name]=new Promise(ok=>{
     const add=src=>new Promise(r=>{const s=document.createElement('script');s.src=src;s.onload=()=>r();s.onerror=()=>r();document.head.appendChild(s)});
-    if(name==='katex'){const l=document.createElement('link');l.rel='stylesheet';l.href='vendor/katex.css';document.head.appendChild(l);add('vendor/katex.min.js').then(ok)}
-    else add('vendor/mermaid.min.js').then(ok);
+    const done=()=>{libDone[name]=true;ok()};
+    if(name==='katex'){const l=document.createElement('link');l.rel='stylesheet';l.href='vendor/katex.css';document.head.appendChild(l);add('vendor/katex.min.js').then(done)}
+    else add('vendor/mermaid.min.js').then(done);
   });
   return libTried[name];
 }
