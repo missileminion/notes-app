@@ -1,0 +1,89 @@
+<!doctype html><meta charset="utf-8"><body>
+<script src="../public/js/core.js"></script>
+<script src="../public/js/sync.js"></script>
+<script>
+/* in-memory GitHub: the same interface as the real client */
+function h(s){let a=5381;for(let i=0;i<s.length;i++)a=((a<<5)+a+s.charCodeAt(i))|0;return 'x'+(a>>>0).toString(16)+s.length.toString(16)}
+class FakeRepo{constructor(){this.blobs={};this.trees={};this.commits=[];this.n=0}}
+class FakeGH{
+  constructor(repo){this.r=repo;this.calls=0}
+  async head(){this.calls++;const c=this.r.commits[this.r.commits.length-1];return c?{commit:c.id,tree:c.tree}:null}
+  async bootstrap(){const b={text:'readme'};const bs=h('readme');this.r.blobs[bs]=b;const t={'.notes-app/README.md':bs},ts=h(JSON.stringify(t));this.r.trees[ts]=t;const c={id:'c'+(++this.r.n),tree:ts};this.r.commits.push(c);return {commit:c.id,tree:ts}}
+  async tree(sha){return Object.entries(this.r.trees[sha]).map(([path,sha])=>({path,sha,type:'blob'}))}
+  async blob(sha){const b=this.r.blobs[sha];return b.b64!==undefined?b.b64:btoa(unescape(encodeURIComponent(b.text)))}
+  async text(sha){const b=this.r.blobs[sha];return b.text!==undefined?b.text:atob(b.b64)}
+  async commit(head,entries,msg){
+    const cur=this.r.commits[this.r.commits.length-1];
+    if(cur.id!==head.commit){const e=new Error('not fast-forward');e.status=422;throw e}
+    const t=Object.assign({},this.r.trees[head.tree]);
+    for(const e of entries){
+      if(e.del){delete t[e.path];continue}
+      if(e.sha){t[e.path]=e.sha;continue}
+      const b=e.b64!==undefined?{b64:e.b64}:{text:e.text},s=h((e.b64||e.text)+'|'+(e.b64!==undefined));this.r.blobs[s]=b;t[e.path]=s;
+    }
+    const ts=h(JSON.stringify(t));this.r.trees[ts]=t;const c={id:'c'+(++this.r.n),tree:ts};this.r.commits.push(c);return {commit:c.id,tree:ts};
+  }
+  files(){const c=this.r.commits[this.r.commits.length-1],t=this.r.trees[c.tree],o={};for(const p in t){const b=this.r.blobs[t[p]];o[p]=b.text!==undefined?b.text:'[binary]'}return o}
+}
+const T=[],ok=(n,c,x)=>T.push([n,!!c,c?'':String(x||'')]);
+(async function(){
+ const repo=new FakeRepo(),A=mkDevice('A','Phone'),B=mkDevice('B','Boox');A.gh=new FakeGH(repo);B.gh=new FakeGH(repo);
+ const mk=(dev,id,title,md,nb)=>{dev.store.notes[id]={id,nb,title,blocks:mdToBlocks(md),comments:[],rev:0,mod:Date.now(),dirty:true}};
+ try{
+  /* 1. first push from A */
+  A.store.nbs.n1={id:'n1',name:'Statics',sym:'resistor',seq:0,cidx:3};
+  mk(A,'a1','Free body diagrams','Draw the body alone.\n\n## Steps\n\n1. Isolate\n2. Add loads\n3. Solve\n\nLine four.','n1');
+  mk(A,'a2','Beam','| a | b |\n| --- | --- |\n| 1 | 2 |\n\n$$\nx^2\n$$\n\n```mermaid\nflowchart LR\n  A-->B\n```','n1');
+  let r=await githubSync(A);ok('A first push creates files',Object.keys(A.gh.files()).sort().join('|')==='.notes-app/README.md|Statics/Beam.md|Statics/Free body diagrams.md|Statics/_notebook.json',Object.keys(A.gh.files()));
+  ok('note file has front matter and title',/^---\nid: a1\nmod: \d+\n---\n# Free body diagrams\n/.test(A.gh.files()['Statics/Free body diagrams.md']),A.gh.files()['Statics/Free body diagrams.md'].slice(0,80));
+  ok('nothing dirty after push',!A.store.notes.a1.dirty&&!A.store.notes.a2.dirty);
+  /* 2. B pulls */
+  r=await githubSync(B);
+  ok('B pulled notebook and notes',B.store.nbs.n1&&B.store.notes.a1&&B.store.notes.a2&&r.pulled>=3,JSON.stringify(r));
+  ok('B notebook keeps symbol and colour',B.store.nbs.n1.sym==='resistor'&&B.store.nbs.n1.cidx===3);
+  ok('table, math and diagram survive the file round trip',noteToFile(B.store.notes.a2)===noteToFile(A.store.notes.a2)&&B.store.notes.a2.blocks.map(b=>b.k).join()==='table,math,diagram',B.store.notes.a2.blocks.map(b=>b.k));
+  ok('list nesting and numbering survive',B.store.notes.a1.blocks.filter(b=>b.k==='ol').length===3);
+  /* 3. edits to different lines on both devices merge cleanly */
+  const a1=A.store.notes.a1,b1=B.store.notes.a1;
+  a1.blocks[0].x='Draw the body alone, then add every force.';a1.dirty=true;a1.mod=Date.now();
+  b1.blocks[b1.blocks.length-1].x='Line four, edited on the Boox.';b1.dirty=true;b1.mod=Date.now();
+  await githubSync(A);r=await githubSync(B);
+  ok('B merged both edits',r.merged===1&&r.conflicts===0&&/every force/.test(noteMd(B.store.notes.a1))&&/edited on the Boox/.test(noteMd(B.store.notes.a1)),JSON.stringify(r)+noteMd(B.store.notes.a1));
+  await githubSync(A);
+  ok('A and B converge on the same text',noteToFile(A.store.notes.a1)===noteToFile(B.store.notes.a1),noteToFile(A.store.notes.a1)+'||'+noteToFile(B.store.notes.a1));
+  /* 4. the same line edited on both: both kept, marked */
+  A.store.notes.a1.blocks[0].x='Version from the phone.';A.store.notes.a1.dirty=true;
+  B.store.notes.a1.blocks[0].x='Version from the Boox.';B.store.notes.a1.dirty=true;
+  await githubSync(A);r=await githubSync(B);
+  const merged=noteMd(B.store.notes.a1);
+  ok('conflict keeps both versions with a marker',r.conflicts===1&&/phone/.test(merged)&&/Boox\./.test(merged)&&B.store.notes.a1.blocks.some(b=>b.cf),merged);
+  await githubSync(A);
+  /* 5. rename moves the file, trash is a state, delete-forever removes the file everywhere */
+  A.store.notes.a2.title='Beam deflection';A.store.notes.a2.dirty=true;await githubSync(A);
+  ok('rename changes the file name',!!A.gh.files()['Statics/Beam deflection.md']&&!A.gh.files()['Statics/Beam.md'],Object.keys(A.gh.files()));
+  await githubSync(B);ok('B follows the rename',B.store.notes.a2.title==='Beam deflection');
+  B.store.notes.a2.state='trashed';B.store.notes.a2.dirty=true;await githubSync(B);await githubSync(A);
+  ok('trash state reaches A',A.store.notes.a2.state==='trashed'&&/state: trashed/.test(A.gh.files()['Statics/Beam deflection.md']));
+  A.store.notes.a2.gone=true;A.store.notes.a2.blocks=[];A.store.notes.a2.dirty=true;await githubSync(A);
+  ok('delete forever removes the file',!A.gh.files()['Statics/Beam deflection.md']&&!A.store.notes.a2);
+  await githubSync(B);ok('B drops the deleted note',!B.store.notes.a2);
+  /* 6. images */
+  const png='data:image/png;base64,iVBORw0KGgo=';A.store.files.abc123={mime:'image/png',data:png};await githubSync(A);
+  ok('image pushed to attachments/',Object.keys(A.gh.files()).includes('attachments/abc123.png'));
+  await githubSync(B);ok('B downloaded the image',B.store.files.abc123&&B.store.files.abc123.data===png);
+  /* 7. notebook rename moves every note; archive state; new notebook */
+  A.store.nbs.n1.name='Statics 2';await githubSync(A);
+  ok('notebook rename moves its notes',!!A.gh.files()['Statics 2/Free body diagrams.md']&&!A.gh.files()['Statics/Free body diagrams.md'],Object.keys(A.gh.files()));
+  await githubSync(B);ok('B follows the notebook rename',B.store.nbs.n1.name==='Statics 2'&&B.store.notes.a1.nb==='n1');
+  /* 8. a folder and note made in Obsidian (no id, no notebook file) */
+  const bl=repo.commits[repo.commits.length-1],t=Object.assign({},repo.trees[bl.tree]);const txt='# Fresh from Obsidian\n\nHello **world**.\n';const s=h(txt);repo.blobs[s]={text:txt};t['Obsidian folder/Fresh from Obsidian.md']=s;const ts=h(JSON.stringify(t));repo.trees[ts]=t;repo.commits.push({id:'c'+(++repo.n),tree:ts});
+  await githubSync(A);
+  const found=Object.values(A.store.notes).find(n=>n.title==='Fresh from Obsidian');
+  ok('a note written elsewhere is picked up',!!found&&Object.values(A.store.nbs).some(n=>n.name==='Obsidian folder'&&n.id===found.nb),JSON.stringify(Object.values(A.store.nbs).map(n=>n.name)));
+  ok('it was given an id and written back',/^---\nid: /.test(A.gh.files()['Obsidian folder/Fresh from Obsidian.md']),A.gh.files()['Obsidian folder/Fresh from Obsidian.md']);
+  /* 9. idle polls make no commits */
+  await githubSync(A);await githubSync(B);const before=repo.commits.length;const tBefore=Object.assign({},repo.trees[repo.commits[before-1].tree]);await githubSync(A);await githubSync(B);const tAfter=repo.trees[repo.commits[repo.commits.length-1].tree];const diff=Object.keys(Object.assign({},tBefore,tAfter)).filter(k=>tBefore[k]!==tAfter[k]);ok('syncing with no changes makes no commits',repo.commits.length===before,repo.commits.length+' vs '+before+' changed: '+diff.join(', '));
+ }catch(e){ok('no exception',false,e.stack||e)}
+ document.body.setAttribute('data-result',JSON.stringify(T));
+})();
+</script>

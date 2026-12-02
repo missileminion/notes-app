@@ -1,0 +1,36 @@
+/* real-app layout: every skin fills the window; the prototype's fixed device frames are gone */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0e0f12;overflow:hidden;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+#app,#app .host{position:fixed;inset:0}
+.napp.web{width:100%;height:100%}
+.web .wapp{width:100%;height:100%;min-width:0}
+.napp.phone{width:100%;height:100%}
+.phone .scr{left:0;top:0;width:100%;height:100%;border-radius:0;box-shadow:none}
+.phone[data-theme=light] .scr{box-shadow:none}
+.napp.eink{width:100%;height:100%;background:#fff}
+.eink .scr{width:100%;height:100%}
+body:has(.napp.eink),body:has(.napp.eink) #app{background:#fff}
+
+/* settings sheet */
+#setov{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.55);font:14px/1.45 system-ui,'Segoe UI',sans-serif}
+#setov .setbox{width:min(460px,100%);max-height:100%;overflow:auto;border-radius:18px;padding:18px 18px 16px;background:#1b1d23;color:#e8e9ec;border:1px solid #343843;box-shadow:0 24px 70px -16px rgba(0,0,0,.8)}
+#setov[data-theme=light] .setbox{background:#fff;color:#16181d;border-color:#ccd0d8}
+#setov .seth{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:16px}
+#setov .setx,#setov .setb{height:38px;padding:0 14px;border-radius:10px;border:1px solid #4a4f5c;background:transparent;color:inherit;font:600 13.5px inherit;cursor:pointer}
+#setov .setb.pri{background:#3a8f84;border-color:#3a8f84;color:#fff}
+#setov .setn{margin:0 0 12px;font-size:12.5px;opacity:.78}
+#setov .sf{display:grid;gap:3px;margin:0 0 10px;font-size:12px;opacity:.95}
+#setov .sf input,#setov select{height:40px;padding:0 10px;border-radius:9px;border:1px solid #4a4f5c;background:transparent;color:inherit;font:14px inherit;width:100%}
+#setov select{width:auto}
+#setov .setm{min-height:20px;margin:4px 0 10px;font-size:12.5px;opacity:.9}
+#setov .setr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#setov .setr.sk{margin-top:14px;padding-top:12px;border-top:1px solid #343843;justify-content:space-between}
+#setov.eink{background:rgba(255,255,255,.9);font-family:Cambria,Charter,Georgia,serif;font-size:16px}
+#setov.eink .setbox{border:2px solid #000;border-radius:0;box-shadow:none;background:#fff;color:#000}
+#setov.eink .setx,#setov.eink .setb,#setov.eink .sf input{height:48px;border:1px solid #000;border-radius:0;background:#fff;color:#000;font-size:16px}
+#setov.eink .setb.pri{background:#000;color:#fff}
+#setov.eink .setn{opacity:1;font-size:14px}
+
+/* the prototype's fake phone chrome (clock, signal, home bar) is gone; the real status bar belongs to Android */
+.phone .sb>*,.phone .gest{display:none}
+.phone .sb{height:12px}

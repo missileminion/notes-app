@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Notes app · full preview (web, phone, Boox)</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet"><style>/*CSS*/</style></head><body>
+<header class="top"><h1>Notes app · full preview</h1>
+<div class="modes"><button class="on" data-m="all">All three</button><button data-m="web">Web</button><button data-m="phone">Phone</button><button data-m="eink">Boox</button></div>
+<div class="tact"><button id="syncAll">Sync all now</button><button id="demo">Run conflict demo</button><button id="reset">Reset demo</button></div></header>
+<p class="note" id="demoMsg">Edit a note on any device. Auto-sync sends it to the shared Drive folder after a few seconds, and the other devices pick it up. Controls under each device are preview-only.</p>
+/*SPRITE*/<main id="stage">
+ <section class="slot" data-d="web"><div class="fit"><div class="frame f-web"><div class="wintitle"><i></i><i></i><i></i><span>Notes · Web (Windows / Mac)</span></div><div id="appWeb"></div></div></div>
+  <div class="ctl"><b>Web</b><label><input type="checkbox" class="c-off"> Offline</label><label><input type="checkbox" class="c-auto" checked> Auto-sync</label><label>Theme <select class="c-theme"><option value="system">System</option><option value="light">Light</option><option value="dark" selected>Dark</option></select></label><span class="cstat">Online</span></div></section>
+ <section class="slot" data-d="phone"><div class="fit"><div class="frame f-phone"><div id="appPhone"></div></div></div>
+  <div class="ctl"><b>Phone</b><label><input type="checkbox" class="c-off"> Offline</label><label><input type="checkbox" class="c-auto" checked> Auto-sync</label><label>Theme <select class="c-theme"><option value="system">System</option><option value="light">Light</option><option value="dark" selected>Dark (AMOLED)</option></select></label><span class="cstat">Online</span></div></section>
+ <section class="slot" data-d="eink"><div class="fit"><div class="frame f-eink"><div id="appEink"></div></div></div>
+  <div class="ctl"><b>Boox</b><label><input type="checkbox" class="c-off"> Offline</label><label><input type="checkbox" class="c-auto" checked> Auto-sync</label><span class="cstat">Online</span></div></section>
+</main>
+<section id="drive">
+ <div><h2>Drive folder</h2><div class="box" id="driveFiles"></div></div>
+ <div><h2>File on Drive</h2><select id="driveSel"></select><div class="box" style="height:262px"><div id="driveMd"></div></div></div>
+ <div><h2>Sync log</h2><div class="box" id="driveLog"></div></div>
+</section>
+<p class="hint">Preview only: the Drive folder is simulated in this page. In the real app these are .md files plus a comments sidecar, and the merge you see here runs in the app.</p>
+<script type="application/octet-stream" id="vendor-gz">/*VENDORGZ*/</script>
+<script>
+window.__vendorReady=(async function(){
+  try{
+    var el=document.getElementById('vendor-gz'); if(!el||!el.textContent.trim()) return;
+    var b64=el.textContent.trim(), bin=atob(b64), u8=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    var txt=await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    /* run with module/exports/define hidden, so a page that already has them (Electron, AMD loaders) still gets window.katex and window.mermaid */
+    var run=new Function('module','exports','define','require',txt);
+    run.call(window,undefined,undefined,undefined,undefined);
+    el.textContent='';
+    if(!window.katex||!window.mermaid)window.__vendorError='libraries ran but did not register';
+  }catch(e){window.__vendorError=String((e&&e.message)||e)}
+})();
+</script>
+<script>/*CORE*/</script>
+<script>/*RUNTIME*/</script>
+<script>/*EDITOR*/</script>
+<script>/*SEM*/</script>
+<script>/*EINK*/</script>
+<script>/*MAIN*/</script>
+</body></html>
