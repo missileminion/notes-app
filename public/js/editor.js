@@ -164,6 +164,12 @@ class EditorBase{
    [...body.children].forEach(d=>{
     if(d.tagName==='DIV'&&!d.className&&d.dataset.ui===undefined){const p=document.createElement('p');[...d.attributes].forEach(a=>p.setAttribute(a.name,a.value));while(d.firstChild)p.appendChild(d.firstChild);d.replaceWith(p)}
    });
+   /* images are always top-level blocks of their own: nothing may sit on the same line */
+   [...body.querySelectorAll('figure.img')].forEach(f=>{
+    if(f.parentElement!==body){const top=this.topBlock(f);if(top&&top!==f)top.after(f)}
+    const stray=[...f.childNodes].filter(n=>!(n.nodeType===1&&(n.tagName==='IMG'||n.tagName==='FIGCAPTION'||n.dataset.ui!==undefined))&&(n.nodeType===1||n.data.trim()));
+    if(stray.length){const p=document.createElement('p');stray.forEach(n=>p.appendChild(n));f.after(p)}
+   });
    [...body.querySelectorAll('ul,ol')].forEach(l=>{if(!l.children.length)l.remove()});
    [...body.children].forEach(el=>{
     if(el.tagName==='PRE'&&el.nextElementSibling&&el.nextElementSibling.tagName==='PRE'&&(el.dataset.lang||'')===(el.nextElementSibling.dataset.lang||'')&&(!el.nextElementSibling.dataset.id||el.nextElementSibling.dataset.id===el.dataset.id)){
@@ -672,7 +678,22 @@ class EditorBase{
   try{
    const f=await processImage(file);
    this.S.files[f.hash]={mime:f.mime,data:f.data,w:f.w,h:f.h};
-   this.insertBlocks([{k:'img',src:f.hash,ext:f.ext,w:'full',cap:''}]);
+   /* an image is always its own block: split the current line at the caret, image in the middle, empty line after */
+   const blk=this.topBlock(this.curBlock());let tail=null;
+   const sel=getSelection();
+   if(blk&&blk.isConnected&&/^(P|H1|H2|H3|BLOCKQUOTE)$/.test(blk.tagName)&&sel.rangeCount&&blk.contains(sel.anchorNode)){
+    const r=document.createRange();r.setStart(sel.anchorNode,sel.anchorOffset);r.setEnd(blk,blk.childNodes.length);
+    if(r.toString().length){const t=document.createElement('p');t.appendChild(r.extractContents());tail=t}
+   }
+   const nodes=this.insertBlocks([{k:'img',src:f.hash,ext:f.ext,w:'full',cap:''}],blk&&blk.isConnected?blk:undefined);
+   const fig=nodes.find(n=>n.tagName==='FIGURE');
+   if(fig){
+    if(tail&&tail.textContent.length){fig.after(tail)}
+    else if(!fig.nextElementSibling||fig.nextElementSibling.tagName==='FIGURE'||!zwEmpty(fig.nextElementSibling)){const e=document.createElement('p');e.innerHTML='<br>';fig.after(e);tail=e}
+    else tail=fig.nextElementSibling;
+    this.saveNote();this.layout();
+    if(tail)caretStart(tail);
+   }
    scheduleAuto(this.dev);bus.emit('log');
   }catch(e){console.warn('image failed',e)}
  }

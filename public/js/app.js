@@ -1,4 +1,5 @@
 'use strict';
+const APP_VERSION="1.1.0-web";
 /* Boot: load the local store, first-run notebook, choose the skin, settings sheet, Android back button, keyboard and status bar. */
 let APP=null;
 const SET=()=>loadSettings();
@@ -127,6 +128,7 @@ function openSettings(){
   const f=(id,l,v,t,ph)=>`<label class="sf"><span>${l}</span><input id="${id}" type="${t||'text'}" value="${escA(v||'')}" placeholder="${escA(ph||'')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>`;
   const status=connected?(d.status==='offline'&&d.error?'Last sync problem: '+esc(d.error):'Connected. Last sync '+(d.last?ago(d.last):'not yet')+'.'):'Not connected. Notes stay on this device until you connect.';
   o.innerHTML=`<div class="setbox" role="dialog" aria-modal="true" aria-label="Sync and device settings"><div class="seth"><b>Sync and device settings</b><button class="setx" id="set-x" type="button">Close</button></div>
+<p class="setn" style="margin-top:-4px;opacity:.6">Version ${APP_VERSION} (${esc(window.__FLAVOR||'web')}). See CHANGELOG.md in the repository.</p>
 <p class="setn">Notes sync as plain markdown files to a private GitHub repository. Create a fine-grained token with <b>Contents: read and write</b> for only that repository. The token is kept on this device only.</p>
 ${f('set-owner','GitHub user',s.owner,'text','your-user-name')}${f('set-repo','Repository',s.repo,'text','notes-data')}${f('set-branch','Branch',s.branch||'main')}${f('set-token','Token','','password',connected?'saved on this device (leave empty to keep)':'github_pat_…')}
 <div class="setm" id="set-msg" role="status">${status}</div>

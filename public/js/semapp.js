@@ -40,7 +40,7 @@ class SemApp extends EditorBase{
 <nav class="rail r-rail" aria-label="Notebooks"></nav>
 <aside class="pages" aria-label="Pages"><div class="pages-in r-pagesIn"></div></aside>
 <main class="ed r-ed">
-<header class="hd"><span class="r-crc"></span>${ICON('cr','s')}<b class="r-crp"></b><span class="sp"></span><button class="sdot r-sdot" data-a="sync" data-st="synced" aria-label="Sync now"><i></i></button><button class="rbtn r-rbtn" data-a="review" aria-pressed="false" data-tip="Review comments  R"><span class="lab"></span><span class="r-rc" style="opacity:.8">· 0</span><kbd>R</kbd></button><button class="ib r-moreb" data-a="notemenu" aria-label="More" data-tip="More">${ICON('more')}</button></header>
+<header class="hd"><button class="crc r-crc" data-a="crumb" type="button" title="Go to this notebook's pages"></button>${ICON('cr','s')}<b class="r-crp"></b><span class="sp"></span><span class="slab r-slab"></span><button class="sdot r-sdot" data-a="sync" data-st="synced" aria-label="Sync now"><i></i></button><button class="rbtn r-rbtn" data-a="review" aria-pressed="false" data-tip="Review comments  R"><span class="lab"></span><span class="r-rc" style="opacity:.8">· 0</span><kbd>R</kbd></button><button class="ib r-moreb" data-a="notemenu" aria-label="More" data-tip="More">${ICON('more')}</button></header>
 <div class="tbw">
 <div class="tbar tl-edit r-tl" role="toolbar" aria-label="Formatting">
 <button class="sty r-styb" data-a="sty" aria-haspopup="menu" aria-expanded="false" data-tip="Text style"><span class="r-styl">Paragraph</span>${ICON('cd','s')}</button><span class="sep"></span>
@@ -354,6 +354,13 @@ class SemApp extends EditorBase{
   dot.dataset.st=(bad||!d.gh)?'bad':'ok';
   dot.title=!d.gh?'Not connected: tap to set up sync':d.status==='syncing'?'Syncing…':bad?'Not synced'+(d.error?': '+d.error:''):'Synced '+ago(d.last);
   dot.setAttribute('aria-label',dot.title+'. Tap to sync now');
+  this.paintSyncLabel();
+ }
+ paintSyncLabel(){
+  const lab=this.r('slab');if(!lab)return;const d=this.dev;
+  const txt=!d.gh?'Not connected':d.status==='syncing'?'Syncing…':d.status==='offline'?'Sync failed':d.last?'Synced '+ago(d.last):'Not synced yet';
+  lab.textContent=txt;lab.dataset.st=(!d.gh||d.status==='offline')?'bad':'ok';
+  if(!this._slt){this._slt=setInterval(()=>{if(this.root.isConnected)this.paintSyncLabel();else{clearInterval(this._slt);this._slt=0}},15000)}
  }
  afterSync(res){
   if(!(res&&(res.pulled||res.merged)))return;
@@ -551,6 +558,7 @@ class SemApp extends EditorBase{
    case 'more':{const m=this.r('morem'),was=m.classList.contains('open');this.closeMenus();if(!was){m.style.left='auto';m.style.right='12px';m.style.top='64px';m.style.bottom='auto';m.classList.add('open');this.fitMenu(m)}return}
    case 'sty':return this.toggleMenu(this.r('stym'),a);
    case 'ins':return this.toggleMenu(this.r('insm'),a);
+   case 'crumb':{this.st.q='';this.closeMenus();const sc=this.r('plist');if(this.k==='web'){this.renderPages();if(sc)sc.scrollTop=0;const on=this.root.querySelector('.rail .on,.rail [aria-current]');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest'})}else this.setPages(true);return}
    case 'sync':if(!this.dev.gh)return openSettings();return runSync(this.dev,true);
    case 'settings':this.closeMenus();return openSettings();
    case 'review':return this.setReview(!st.review);

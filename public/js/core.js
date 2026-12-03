@@ -347,7 +347,7 @@ function dayLabel(ms){
   return d.toLocaleDateString('en-US',d.getFullYear()===n.getFullYear()?{month:'short',day:'numeric'}:{month:'short',day:'numeric',year:'numeric'});
 }
 const clock=ms=>new Date(ms).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
-const ago=ms=>{const s=Math.round((Date.now()-ms)/1000);return s<5?'just now':s<60?s+' s ago':Math.round(s/60)+' min ago'};
+const ago=ms=>{const s=Math.round((Date.now()-ms)/1000);return s<5?'just now':s<60?s+' s ago':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':Math.round(s/86400)+' d ago'};
 
 
 /* signature of a block, used to notice real edits */
