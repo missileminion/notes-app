@@ -703,12 +703,20 @@ class EditorBase{
  }
  imgOp(op,fig){
   if(op==='del'){const nx=fig.nextElementSibling||fig.previousElementSibling;fig.remove();if(!this.body().children.length||!this.body().querySelector('p')){const p=document.createElement('p');p.innerHTML='<br>';this.body().appendChild(p)}this.saveNote();this.layout()}
-  else{fig.dataset.w=op;this.saveNote();this.layout()}
+  else if(op==='caption'){const fc=fig.querySelector('figcaption');if(fc){fc.focus();caretEnd(fc)}}
+  else{
+   const img=fig.querySelector('img');let cur=parseInt(fig.dataset.w,10);
+   if(isNaN(cur))cur=fig.dataset.w==='small'?34:fig.dataset.w==='medium'?62:100;
+   let nw=op==='smaller'?cur-10:op==='larger'?cur+10:null;
+   if(nw===null){fig.dataset.w=op;if(img)img.style.width=''}
+   else{nw=Math.max(10,Math.min(100,nw));fig.dataset.w=nw>=100?'full':String(nw);if(img)img.style.width=nw>=100?'':nw+'%'}
+   this.saveNote();this.layout();
+  }
  }
  ensureImgTools(fig){
   if(fig.querySelector('.itools'))return;
   const t=document.createElement('div');t.className='itools';t.dataset.ui='1';t.contentEditable='false';
-  t.innerHTML='<button type="button" data-ia="small">S</button><button type="button" data-ia="medium">M</button><button type="button" data-ia="full">L</button><i></i><button type="button" data-ia="del" aria-label="Remove image">Remove</button>';
+  t.innerHTML='<button type="button" data-ia="small">S</button><button type="button" data-ia="medium">M</button><button type="button" data-ia="full">L</button><button type="button" data-ia="smaller" aria-label="Smaller">−</button><button type="button" data-ia="larger" aria-label="Larger">+</button><i></i><button type="button" data-ia="caption">Caption</button><button type="button" data-ia="del" aria-label="Remove image">Remove</button>';
   fig.appendChild(t);t.addEventListener('mousedown',e=>e.preventDefault());
  }
  /* ---------- paste, drop ---------- */

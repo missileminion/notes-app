@@ -7,7 +7,8 @@ function h(s){let a=5381;for(let i=0;i<s.length;i++)a=((a<<5)+a+s.charCodeAt(i))
 class FakeRepo{constructor(){this.blobs={};this.trees={};this.commits=[];this.n=0}}
 class FakeGH{
   constructor(repo){this.r=repo;this.calls=0}
-  async head(){this.calls++;const c=this.r.commits[this.r.commits.length-1];return c?{commit:c.id,tree:c.tree}:null}
+  async compare(b,h){const i=x=>this.r.commits.findIndex(c=>c.id===x);return i(b)===i(h)?'identical':i(b)<i(h)?'ahead':'behind'}
+  async head(){this.calls++;const c=this.stale?this.r.commits.find(x=>x.id===this.stale):this.r.commits[this.r.commits.length-1];return c?{commit:c.id,tree:c.tree}:null}
   async bootstrap(){const b={text:'readme'};const bs=h('readme');this.r.blobs[bs]=b;const t={'.notes-app/README.md':bs},ts=h(JSON.stringify(t));this.r.trees[ts]=t;const c={id:'c'+(++this.r.n),tree:ts};this.r.commits.push(c);return {commit:c.id,tree:ts}}
   async tree(sha){return Object.entries(this.r.trees[sha]).map(([path,sha])=>({path,sha,type:'blob'}))}
   async blob(sha){const b=this.r.blobs[sha];return b.b64!==undefined?b.b64:btoa(unescape(encodeURIComponent(b.text)))}
@@ -51,13 +52,25 @@ const T=[],ok=(n,c,x)=>T.push([n,!!c,c?'':String(x||'')]);
   ok('B merged both edits',r.merged===1&&r.conflicts===0&&/every force/.test(noteMd(B.store.notes.a1))&&/edited on the Boox/.test(noteMd(B.store.notes.a1)),JSON.stringify(r)+noteMd(B.store.notes.a1));
   await githubSync(A);
   ok('A and B converge on the same text',noteToFile(A.store.notes.a1)===noteToFile(B.store.notes.a1),noteToFile(A.store.notes.a1)+'||'+noteToFile(B.store.notes.a1));
-  /* 4. the same line edited on both: both kept, marked */
-  A.store.notes.a1.blocks[0].x='Version from the phone.';A.store.notes.a1.dirty=true;
-  B.store.notes.a1.blocks[0].x='Version from the Boox.';B.store.notes.a1.dirty=true;
+  /* 4. the same words edited on both: no markers, one version kept, the other recoverable */
+  A.store.notes.a1.blocks[0].x='Version from the phone.';A.store.notes.a1.dirty=true;A.store.notes.a1.mod=Date.now();
+  B.store.notes.a1.blocks[0].x='Version from the Boox.';B.store.notes.a1.dirty=true;B.store.notes.a1.mod=Date.now()+5;
   await githubSync(A);r=await githubSync(B);
   const merged=noteMd(B.store.notes.a1);
-  ok('conflict keeps both versions with a marker',r.conflicts===1&&/phone/.test(merged)&&/Boox\./.test(merged)&&B.store.notes.a1.blocks.some(b=>b.cf),merged);
+  ok('conflict keeps one version and no markers',r.conflicts===1&&/Boox./.test(merged)&&!/phone./.test(merged)&&!/conflict/.test(merged)&&!B.store.notes.a1.blocks.some(b=>b.cf),merged);
+  ok('the version not kept is saved in Recover (needs a real origin; skipped on file://)',!_rdb||(await recoverList()).some(x=>/phone/.test(x.text)));
   await githubSync(A);
+  ok('A ends with the same text',noteToFile(A.store.notes.a1)===noteToFile(B.store.notes.a1));
+  /* 4b. different words in the same paragraph merge cleanly */
+  {const base='---\nid: w\n---\n# T\n\nalpha beta gamma delta\n',loc=base.replace('alpha','ALPHA'),rem=base.replace('delta','DELTA');const m=mergeFile(base,loc,rem,'x',true);ok('word-level merge of one paragraph',m.conflicts===0&&/ALPHA beta gamma DELTA/.test(m.text),m.text)}
+  /* 4c. a stale answer from GitHub never deletes notes */
+  {const early=repo.commits[repo.commits.length-1].id;mk(B,'z9','Fresh note','Typed seconds ago.','n1');await githubSync(B);
+   ok('fresh note reached the repo',Object.keys(B.gh.files()).some(p=>/Fresh note/.test(p)));
+   B.gh.stale=early;let threw=false;try{await githubSync(B)}catch(e){threw=true}
+   B.gh.stale=null;
+   ok('stale head is refused, not obeyed',threw);
+   ok('stale head did not delete the new note here or in the repo',!!B.store.notes.z9&&Object.keys(B.gh.files()).some(p=>/Fresh note/.test(p)));
+   await githubSync(B)}
   /* 5. rename moves the file, trash is a state, delete-forever removes the file everywhere */
   A.store.notes.a2.title='Beam deflection';A.store.notes.a2.dirty=true;await githubSync(A);
   ok('rename changes the file name',!!A.gh.files()['Statics/Beam deflection.md']&&!A.gh.files()['Statics/Beam.md'],Object.keys(A.gh.files()));

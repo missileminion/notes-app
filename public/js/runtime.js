@@ -2,14 +2,18 @@
 /* globals shared by every screen: auto-sync, event fan-out, lazy libraries, Boox pressed state and sync icon */
 const apps=[];
 const LIGHT=FLAVOR==='boox';
+/* how long after you stop typing a change is uploaded, and how often other devices are checked */
+const PUSH_AFTER=LIGHT?45000:FLAVOR==='phone'?20000:8000;
+const POLL_EVERY=LIGHT?600000:FLAVOR==='phone'?180000:30000;
 function scheduleAuto(dev){
   persistSoon();
   clearTimeout(dev.timer);
-  dev.timer=setTimeout(()=>{if(dev.auto&&dev.gh)runSync(dev,false)},LIGHT?8000:4000);
+  dev.lastEdit=Date.now();
+  dev.timer=setTimeout(()=>{if(dev.auto&&dev.gh)runSync(dev,false)},PUSH_AFTER);
 }
 /* poll for changes on other devices; the Boox build checks rarely and never in the background */
-setInterval(()=>{const d=DEV.local;if(document.hidden)return;if(d.auto&&d.gh&&d.status!=='syncing')runSync(d,false)},LIGHT?60000:20000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&DEV.local.gh)runSync(DEV.local,false);if(document.hidden)persistNow()});
+setInterval(()=>{const d=DEV.local;if(document.hidden)return;if(Date.now()-(d.lastEdit||0)<10000)return;if(d.auto&&d.gh&&d.status!=='syncing')runSync(d,false)},POLL_EVERY);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&DEV.local.gh)runSync(DEV.local,false);if(document.hidden){persistNow();if(DEV.local.gh&&DEV.local.auto&&hasDirty(DEV.local))runSync(DEV.local,false)}});
 window.addEventListener('online',()=>{DEV.local.online=true;if(DEV.local.gh)runSync(DEV.local,false)});
 window.addEventListener('offline',()=>{DEV.local.status='offline';DEV.local.error='No network';bus.emit('status',DEV.local)});
 window.addEventListener('pagehide',()=>{persistNow()});

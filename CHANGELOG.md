@@ -1,7 +1,28 @@
 # Changelog
 
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
-The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt).
+The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
+
+## 1.2.0-web (2026-12-04)  web only. Sync safety release
+
+### Fixed (sync)
+- **Notes vanishing after a sync.** GitHub's answer about the latest version could come from the browser's cache and be up to a minute old. A note you had just synced then looked 'deleted on another device' and was removed here. Every GitHub request now bypasses the cache, and the app refuses any answer older than the version it last synced.
+- A sync never deletes a file in the repository that this device did not load itself. A file that fails to read is left alone.
+- If a sync would remove many notes at once (more than 3 and more than half), it keeps them and re-uploads instead.
+- No more conflict markers in notes. Different words in the same paragraph now merge automatically. If the same words were changed on two devices, the newer edit is kept and the other version is saved under Settings, Recover notes (kept 60 days).
+- Failed syncs retry quietly with a growing delay. 'Sync failed' only shows after 3 misses in a row, or right away when you press sync yourself.
+- Only one browser tab syncs at a time.
+- Uploads now wait until you stop typing: web 8 s, phone 20 s, Boox 45 s. Other devices are checked every 30 s on the web, 3 min on the phone, 10 min on the Boox, never while you are typing. Closing or leaving the app uploads right away.
+
+### Added
+- Settings, Recover notes: lists saved copies (anything sync removed or did not keep) with a Restore button that makes a new note.
+- Images: smaller and larger buttons (10% steps, saved in the markdown), a Caption button, tools on hover, and a clearer caption box. Large images can no longer exceed the window.
+
+### Changed
+- Notebook tabs in the rail line up with the selected tab (the unselected ones were 5 px off).
+
+### Removed
+- Nothing.
 
 ## 1.1.0-web (2026-12-02)  web only
 

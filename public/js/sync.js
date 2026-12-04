@@ -76,7 +76,14 @@ function lcsPairs(x,y){
   return r;
 }
 const sameLines=(p,q)=>p.length===q.length&&p.every((v,i)=>v===q[i]);
-function merge3(base,a,b,who){
+/* a true conflict never writes markers into the note: words are merged, and if the same words were
+   changed on both sides the preferred side wins (the other is kept in Recover) */
+function mergeWords(B,A,C){
+  const tok=l=>l.join('\n').split(/(\s+)/);
+  const m=merge3(tok(B),tok(A),tok(C),null,null,true);
+  return m.conflicts?null:m.lines.join('').split('\n');
+}
+function merge3(base,a,b,who,preferA,words){
   const ma=new Map(lcsPairs(base,a)),mb=new Map(lcsPairs(base,b)),sync=[];
   for(let i=0;i<base.length;i++)if(ma.has(i)&&mb.has(i))sync.push([i,ma.get(i),mb.get(i)]);
   sync.push([base.length,a.length,b.length]);
@@ -86,17 +93,21 @@ function merge3(base,a,b,who){
     if(sameLines(A,B))out.push(...C);
     else if(sameLines(C,B))out.push(...A);
     else if(sameLines(A,C))out.push(...A);
-    else{conflicts++;out.push(...A,'','<!--conflict:'+(who||'other device')+'-->',...C)}
+    else{
+      const w=words?null:mergeWords(B,A,C);
+      if(w)out.push(...w);
+      else{conflicts++;out.push(...(words||preferA!==false?A:C))}
+    }
     if(i<base.length)out.push(base[i]);
     bi=i+1;ai=ja+1;bj=jb+1;
   }
   return {lines:out,conflicts};
 }
-function mergeFile(baseT,localT,remoteT,who){
+function mergeFile(baseT,localT,remoteT,who,preferLocal){
   const b=splitFile(baseT),l=splitFile(localT),r=splitFile(remoteT),fm={};
   new Set([...Object.keys(b.fm),...Object.keys(l.fm),...Object.keys(r.fm)]).forEach(k=>{fm[k]=l.fm[k]!==b.fm[k]?l.fm[k]:r.fm[k]});
   fm.id=l.fm.id||r.fm.id;
-  const m=merge3(b.body.split('\n'),l.body.split('\n'),r.body.split('\n'),who);
+  const m=merge3(b.body.split('\n'),l.body.split('\n'),r.body.split('\n'),who,preferLocal!==false);
   const bc=new Map(b.comments.map(c=>[c.id,c])),lc=new Map(l.comments.map(c=>[c.id,c])),rc=new Map(r.comments.map(c=>[c.id,c])),cm=[];
   for(const id of new Set([...lc.keys(),...rc.keys()])){if(bc.has(id)&&(!lc.has(id)||!rc.has(id)))continue;cm.push(lc.get(id)||rc.get(id))}
   return {text:joinFile(fm,m.lines.join('\n'),cm),conflicts:m.conflicts};
@@ -106,7 +117,8 @@ function mergeFile(baseT,localT,remoteT,who){
 class GH{
   constructor(cfg){this.owner=cfg.owner;this.repo=cfg.repo;this.branch=cfg.branch||'main';this.token=cfg.token;this.etag=null;this.lastHead=null}
   async api(path,opt={}){
-    const r=await fetch('https://api.github.com/repos/'+this.owner+'/'+this.repo+path,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+this.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},opt.headers||{},opt.body?{'Content-Type':'application/json'}:{})}));
+    /* never let the browser answer from its cache: a stale branch head makes new notes look deleted */
+    const r=await fetch('https://api.github.com/repos/'+this.owner+'/'+this.repo+path,Object.assign({cache:'no-store'},opt,{headers:Object.assign({Authorization:'Bearer '+this.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},opt.headers||{},opt.body?{'Content-Type':'application/json'}:{})}));
     if(r.status===304)return {status:304};
     let data=null;try{data=await r.json()}catch(e){}
     if(!r.ok){const e=new Error((data&&data.message)||('GitHub '+r.status));e.status=r.status;throw e}
@@ -115,9 +127,8 @@ class GH{
   /* current branch head, or null for an empty repository */
   async head(){
     try{
-      const r=await this.api('/git/ref/heads/'+this.branch,{headers:this.etag?{'If-None-Match':this.etag}:{}});
-      if(r.status===304)return this.lastHead;
-      this.etag=r.etag;
+      const r=await this.api('/git/ref/heads/'+this.branch);
+      if(this.lastHead&&this.lastHead.commit===r.data.object.sha)return this.lastHead;
       const c=await this.api('/git/commits/'+r.data.object.sha);
       this.lastHead={commit:r.data.object.sha,tree:c.data.tree.sha};
       return this.lastHead;
@@ -126,6 +137,8 @@ class GH{
       throw e;
     }
   }
+  /* 'ahead' | 'identical' | 'behind' | 'diverged' (or null when GitHub cannot say) */
+  async compare(base,head){try{const r=await this.api('/compare/'+base+'...'+head);return r.data&&r.data.status||null}catch(e){return null}}
   async bootstrap(){
     await this.api('/contents/.notes-app/README.md',{method:'PUT',body:JSON.stringify({message:'Start notes repository',content:btoa('Notes app data. Edit notes in the app or any markdown editor.\n'),branch:this.branch})});
     this.etag=null;return this.head();
@@ -163,6 +176,11 @@ async function githubSync(dev){
     let head=await gh.head();
     if(!head)head=await gh.bootstrap();
     const B=S.base;
+    /* a head older than the one we last synced is a stale answer: never act on it (it would look like deletions) */
+    if(B.head&&head.commit!==B.head){
+      const rel=await gh.compare(B.head,head.commit);
+      if(rel==='behind'){if(attempt<2){await new Promise(r=>setTimeout(r,1500));continue}throw new Error('GitHub returned an older version; will retry')}
+    }
     const remote={};
     (await gh.tree(head.tree)).forEach(e=>{if(e.type==='blob')remote[e.path]=e.sha});
     /* ---- pull: read changed files ---- */
@@ -204,15 +222,22 @@ async function githubSync(dev){
       if(L.gone){continue}
       if(!remoteChanged)continue;
       if(!L.dirty){S.notes[rn.id]=Object.assign(rn,{dirty:false});res.pulled++;res.touched.push(rn.id);continue}
-      const m=mergeFile(base||r.text,noteToFile(L),r.text,'other device'),mn=fileToNote(m.text,nbId);
+      const localText=noteToFile(L),preferLocal=(L.mod||0)>=(rn.mod||0);
+      const m=mergeFile(base||r.text,localText,r.text,'other device',preferLocal),mn=fileToNote(m.text,nbId);
+      if(m.conflicts)await recoverSave({id:rn.id,title:(preferLocal?rn.title:L.title)||'Untitled note',text:preferLocal?r.text:localText,why:'Same words edited on two devices; this is the version that was not kept'});
       mn.mod=Math.max(mn.mod,L.mod||0);S.notes[rn.id]=Object.assign(mn,{dirty:m.text!==r.text});
       res.merged++;res.conflicts+=m.conflicts;res.touched.push(rn.id);
     }
     /* notes deleted on the other side */
-    for(const id of Object.keys(B.notes)){
-      if(seen.has(id))continue;
-      const L=S.notes[id];if(!L||L.gone||L.dirty)continue;
-      delete S.notes[id];res.pulled++;res.touched.push(id);
+    {
+      const gone=Object.keys(B.notes).filter(id=>{if(seen.has(id))return false;const L=S.notes[id];return L&&!L.gone&&!L.dirty});
+      const total=Object.keys(B.notes).length;
+      /* a sudden mass deletion is far more likely a bad read than a real one: keep the notes and re-upload them */
+      if(gone.length>3&&gone.length>total/2){res.heldBack=gone.length}
+      else for(const id of gone){
+        await recoverSave({id,title:S.notes[id].title||'Untitled note',text:noteToFile(S.notes[id]),why:'Removed here because it was deleted on another device'});
+        delete S.notes[id];res.pulled++;res.touched.push(id);
+      }
     }
     /* images */
     for(const p of Object.keys(remote)){
@@ -245,9 +270,14 @@ async function githubSync(dev){
       if(remote[path])return;
       entries.push({path,b64:f.data.slice(f.data.indexOf(',')+1)});newPaths[path]={id:h,kind:'att'};
     });
+    /* delete a file in the repo only when this device knows it and its note or notebook is really gone
+       (deleted, or moved to a new path). Files this device never loaded are left alone. */
     Object.keys(remote).forEach(p=>{
       if(!(isNbPath(p)||isNotePath(p)))return;
       if(want[p])return;
+      const k=B.paths[p];if(!k)return;
+      if(k.kind==='note'){const L=S.notes[k.id];if(L&&!L.gone&&lay.note[k.id]===undefined)return;if(L&&!L.gone&&lay.note[k.id]===p)return}
+      else if(k.kind==='nb'){const L=S.nbs[k.id];if(L&&!L.gone&&lay.dir[k.id]===undefined)return}
       entries.push({path:p,del:true});
     });
     if(!entries.length){S.nbsDirty=false;B.head=head.commit;finishLocal(S,remote,want);return res}
@@ -279,23 +309,40 @@ function finishLocal(S,remote,want){
 }
 
 /* ============ drivers ============ */
+/* a failed background sync retries quietly (growing delay); the problem is only shown after 3 misses in a row,
+   or at once when you pressed sync yourself */
+function syncFail(dev,e,manual){
+  dev.fails=(dev.fails||0)+1;dev.error=String(e&&e.message||e).slice(0,160);
+  dev.backoffUntil=Date.now()+Math.min(300000,15000*Math.pow(2,dev.fails-1));
+  dev.status=(manual||dev.fails>=3)?'offline':'synced';
+  bus.emit('status',dev);return null;
+}
 async function runSync(dev,manual=true){
   if(!dev.gh){dev.status='offline';dev.error='Not connected to GitHub';bus.emit('status',dev);return null}
   if(!navigator.onLine){dev.status='offline';dev.error='No network';bus.emit('status',dev);return null}
   if(dev.status==='syncing')return null;
+  if(!manual&&dev.backoffUntil&&Date.now()<dev.backoffUntil)return null;
+  /* only one tab per browser syncs at a time */
+  if(navigator.locks&&navigator.locks.request){
+    return navigator.locks.request('notes-app-sync',{ifAvailable:true},lock=>lock?runSyncLocked(dev,manual):null);
+  }
+  return runSyncLocked(dev,manual);
+}
+async function runSyncLocked(dev,manual){
   if(!manual&&!hasDirty(dev)&&!nbChanged(dev)){
-    try{const h=await dev.gh.head();if(h&&h.commit===dev.store.base.head){dev.last=Date.now();if(dev.status==='offline'){dev.status='synced';dev.error=null;bus.emit('status',dev)}return null}}
-    catch(e){dev.status='offline';dev.error=String(e.message||e).slice(0,120);bus.emit('status',dev);return null}
+    try{const h=await dev.gh.head();if(h&&h.commit===dev.store.base.head){dev.last=Date.now();dev.fails=0;if(dev.status==='offline'){dev.status='synced';dev.error=null;bus.emit('status',dev)}return null}}
+    catch(e){return syncFail(dev,e,false)}
   }
   dev.status='syncing';bus.emit('status',dev);
   try{
     const res=await githubSync(dev);
-    dev.status='synced';dev.error=null;dev.last=Date.now();
+    dev.status='synced';dev.error=null;dev.fails=0;dev.backoffUntil=0;dev.last=Date.now();
     if(typeof persistNow==='function')await persistNow();
+    recoverPrune();
     bus.emit('status',dev);bus.emit('synced',{dev,res});bus.emit('log');
     return res;
   }catch(e){
-    dev.status='offline';dev.error=String(e.message||e).slice(0,160);bus.emit('status',dev);return null;
+    return syncFail(dev,e,manual);
   }
 }
 
@@ -335,4 +382,31 @@ function persistNow(){
       tx.oncomplete=()=>ok();tx.onerror=()=>ok();
     }catch(e){ok()}
   });
+}
+
+/* ============ recovery copies ============
+   Before sync removes or overrides anything, the old version is kept here for 60 days (own database, so it
+   never touches the notes store). Settings > Recover lists them. */
+let _rdb=null;
+function recoverOpen(){
+  if(_rdb)return Promise.resolve(_rdb);
+  return new Promise(ok=>{setTimeout(()=>ok(null),2500);try{const r=indexedDB.open('notes-app-recover',1);r.onupgradeneeded=()=>{r.result.createObjectStore('snap',{autoIncrement:true})};r.onsuccess=()=>{_rdb=r.result;ok(_rdb)};r.onerror=()=>ok(null)}catch(e){ok(null)}});
+}
+async function recoverSave(rec){
+  const db=await recoverOpen();if(!db)return;
+  return new Promise(ok=>{try{const tx=db.transaction('snap','readwrite');tx.objectStore('snap').add(Object.assign({at:Date.now()},rec));tx.oncomplete=()=>ok();tx.onerror=()=>ok()}catch(e){ok()}});
+}
+async function recoverList(){
+  const db=await recoverOpen();if(!db)return [];
+  return new Promise(ok=>{const out=[];try{const c=db.transaction('snap','readonly').objectStore('snap').openCursor();c.onsuccess=()=>{const cur=c.result;if(cur){out.push(Object.assign({key:cur.key},cur.value));cur.continue()}else ok(out.sort((a,b)=>b.at-a.at))};c.onerror=()=>ok(out)}catch(e){ok(out)}});
+}
+async function recoverPrune(){
+  const db=await recoverOpen();if(!db)return;const cut=Date.now()-60*864e5;
+  (await recoverList()).forEach(r=>{if(r.at<cut)try{db.transaction('snap','readwrite').objectStore('snap').delete(r.key)}catch(e){}});
+}
+/* put a recovered version back as a new note in the notebook the user is in (never overwrites anything) */
+function recoverRestore(rec,nbId){
+  const S=DEV.local.store,n=fileToNote(rec.text,nbId);
+  n.id=uid('n');n.mod=Date.now();n.dirty=true;n.state=undefined;n.title=(n.title||rec.title||'Recovered note')+' (recovered)';
+  S.notes[n.id]=n;persistSoon();return n;
 }

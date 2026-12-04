@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION="1.1.0-web";
+const APP_VERSION="1.2.0-web";
 /* Boot: load the local store, first-run notebook, choose the skin, settings sheet, Android back button, keyboard and status bar. */
 let APP=null;
 const SET=()=>loadSettings();
@@ -133,6 +133,7 @@ function openSettings(){
 ${f('set-owner','GitHub user',s.owner,'text','your-user-name')}${f('set-repo','Repository',s.repo,'text','notes-data')}${f('set-branch','Branch',s.branch||'main')}${f('set-token','Token','','password',connected?'saved on this device (leave empty to keep)':'github_pat_…')}
 <div class="setm" id="set-msg" role="status">${status}</div>
 <div class="setr"><button class="setb pri" id="set-save" type="button">${connected?'Save and sync':'Connect and sync'}</button>${connected?'<button class="setb" id="set-off" type="button">Disconnect</button>':''}</div>
+<div class="setr sk"><span>Recover notes</span><button class="setb" id="set-rec" type="button">Show saved copies</button></div><div id="set-reclist" class="setn"></div>
 ${FLAVOR==='web'?`<div class="setr sk"><span>Layout</span><select id="set-skin"><option value="auto">Automatic</option><option value="web">Desktop</option><option value="phone">Phone</option></select></div>`:''}
 </div>`;
   document.body.appendChild(o);
@@ -147,6 +148,17 @@ ${FLAVOR==='web'?`<div class="setr sk"><span>Layout</span><select id="set-skin">
     bus.emit('status',DEV.local);persistNow();closeSettings();
   };
   if(sel)sel.onchange=()=>{const x=SET();if(sel.value==='auto')delete x.skin;else x.skin=sel.value;saveSettings(x);persistNow().then(()=>location.reload())};
+  const rb=o.querySelector('#set-rec');
+  rb.onclick=async()=>{
+    const box=o.querySelector('#set-reclist'),list=await recoverList();
+    if(!list.length){box.textContent='Nothing to recover. Sync keeps a copy here, for 60 days, of anything it removes or does not keep.';return}
+    box.innerHTML=list.slice(0,40).map((r,i)=>'<div class="setr" style="justify-content:space-between;margin:6px 0"><span><b>'+esc(r.title||'Untitled')+'</b><br><small>'+esc(new Date(r.at).toLocaleString())+' · '+esc(r.why||'')+'</small></span><button class="setb" data-rec="'+i+'" type="button">Restore</button></div>').join('');
+    box.querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>{
+      const nb=(APP.st&&APP.st.nb)||(APP.nbs&&APP.nbs()[0]&&APP.nbs()[0].id);if(!nb){b.textContent='No notebook';return}
+      recoverRestore(list[+b.dataset.rec],nb);scheduleAuto(DEV.local);b.textContent='Restored as a new note';b.disabled=true;
+      if(APP.afterStructure)APP.afterStructure();else APP.refresh();
+    });
+  };
   const save=o.querySelector('#set-save');
   save.onclick=async()=>{
     const v=id=>o.querySelector('#'+id).value.trim();

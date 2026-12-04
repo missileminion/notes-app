@@ -290,7 +290,7 @@ function blocksToHtml(n,files){
      case 'diagram':h+=`<div class="dgm"${a} data-src="${escA(b.x)}" contenteditable="false"></div>`;break;
      case 'img':{
        const f=files&&files[b.src];
-       h+=`<figure class="img"${a} data-src="${b.src}" data-ext="${b.ext||'png'}" data-w="${b.w||'full'}" contenteditable="false">${f?`<img src="${f.data}" alt="">`:'<div class="img-missing">Image not downloaded yet</div>'}<figcaption contenteditable="true" data-ph="Add a caption">${mdInline(b.cap||'')}</figcaption></figure>`;break}
+       h+=`<figure class="img"${a} data-src="${b.src}" data-ext="${b.ext||'png'}" data-w="${b.w||'full'}" contenteditable="false">${f?`<img src="${f.data}" alt=""${/^\d+$/.test(b.w||"")?` style="width:${b.w}%"`:""}>`:'<div class="img-missing">Image not downloaded yet</div>'}<figcaption contenteditable="true" data-ph="Add a caption">${mdInline(b.cap||'')}</figcaption></figure>`;break}
      case 'table':{
        const w=Math.max(1,...b.rows.map(r=>r.c.length));
        h+=`<div class="tw"${a} contenteditable="false"><table class="mdt" data-align="${(b.align||[]).join(',')}">`+b.rows.map((r,ri)=>`<tr data-id="${r.id||uid('r')}"${r.cf?` data-cf="${esc(r.cf)}"`:''}>`+Array.from({length:w},(_,c)=>{const al=(b.align||[])[c];return `<${ri?'td':'th'} contenteditable="true"${al?` style="text-align:${al==='c'?'center':al==='r'?'right':'left'}"`:''}>${mdInline(r.c[c]||'')||'<br>'}</${ri?'td':'th'}>`}).join('')+'</tr>').join('')+'</table></div>';break}

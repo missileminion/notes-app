@@ -13,3 +13,18 @@
 .web .hd .slab{font-size:12px;color:var(--mute);white-space:nowrap;margin-right:-2px}
 .web .hd .slab[data-st=bad]{color:var(--dot-bad)}
 @media(max-width:620px){.web .hd .slab{display:none}}
+
+/* notebook tabs: every tab sits in the same 52px column, so the icons line up with the highlighted one */
+.web .tab:not(.on){margin-right:10px}
+/* images: tools show on hover too; a big screenshot can never push the page wider than the window */
+.napp .body figure.img img{max-width:100%;max-height:75vh;object-fit:contain;width:auto}
+.napp .body figure[data-w=small] img{width:34%}.napp .body figure[data-w=medium] img{width:62%}
+.napp .body figure.img:hover .itools{display:flex}
+.napp .itools{flex-wrap:wrap;max-width:calc(100% - 16px)}
+/* caption: a clear box and a visible caret as soon as you pick it */
+.napp .body figure.img figcaption{padding:3px 8px;border-radius:7px;border:1px dashed transparent;min-width:40%;display:inline-block}
+.napp .body figure.img:hover figcaption:empty,.napp .body figure.sel figcaption:empty{border-color:var(--line2)}
+.napp .body figure.img figcaption:focus{outline:2px solid var(--acc);outline-offset:2px;border-color:transparent;background:var(--hover);color:var(--text)}
+.napp .body figure.img figcaption:empty:focus::before{opacity:.35}
+.napp .body figure.img figcaption:focus::after{content:'caption';position:absolute;right:0;margin-top:-1.35em;font:600 10px/1 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}
+.napp .body figure.img{position:relative}
