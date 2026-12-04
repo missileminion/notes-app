@@ -28,3 +28,6 @@
 .napp .body figure.img figcaption:empty:focus::before{opacity:.35}
 .napp .body figure.img figcaption:focus::after{content:'caption';position:absolute;right:0;margin-top:-1.35em;font:600 10px/1 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}
 .napp .body figure.img{position:relative}
+
+/* small version tag, bottom left (desktop layout) */
+#vtag{position:fixed;left:6px;bottom:3px;z-index:5;font:500 9px/1 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.04em;color:#8a8f9a;opacity:.55;pointer-events:none;user-select:none}

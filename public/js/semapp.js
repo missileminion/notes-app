@@ -4,7 +4,7 @@ const STYLES=[['p','Paragraph','Ctrl Alt 0','font-weight:400'],['h1','Heading 1'
 const INS_ITEMS=[['table','Table'],['image','Image…'],['code','Code block'],['math','Math block (LaTeX)'],['diagram','Diagram (Mermaid)'],['quote','Quote'],['hr','Divider']];
 const SSX={sup:'<span class="ssx" aria-hidden="true">x<sup>2</sup></span>',sub:'<span class="ssx" aria-hidden="true">x<sub>2</sub></span>'};
 const insMenuHtml=()=>INS_ITEMS.map(i=>`<button class="mi" role="menuitem" data-ins="${i[0]}">${i[1]}</button>`).join('');
-const gearMenuHtml=(phone)=>`<button class="mi" role="menuitem" data-a="settings"><span class="pv">Sync and device settings…</span></button><div class="lbl" style="padding:10px 10px 4px">Appearance</div>
+const gearMenuHtml=(phone)=>`<button class="mi" role="menuitem" data-a="settings"><span class="pv">Sync and device settings…</span></button><button class="mi" role="menuitem" data-a="export"><span class="pv">Export…</span></button><div class="lbl" style="padding:10px 10px 4px">Appearance</div>
 <button class="mi" role="menuitemradio" aria-checked="false" data-theme="system"><span class="pv">System</span></button>
 <button class="mi" role="menuitemradio" aria-checked="false" data-theme="light"><span class="pv">Light</span></button>
 <button class="mi" role="menuitemradio" aria-checked="false" data-theme="dark"><span class="pv">${phone?'Dark (AMOLED)':'Dark'}</span></button>
@@ -61,7 +61,7 @@ class SemApp extends EditorBase{
 <div class="menu r-stym" role="menu" aria-label="Text style">${STYLES.map(s=>`<button class="mi" role="menuitemradio" aria-checked="false" data-blk="${s[0]}"><span class="pv" style="${s[3]}">${s[1]}</span>${s[2]?'<kbd>'+s[2]+'</kbd>':''}</button>`).join('')}</div>
 <div class="menu r-insm" role="menu" aria-label="Insert">${insMenuHtml()}</div>
 <div class="menu gearm r-gearm" role="menu" aria-label="Settings">${gearMenuHtml(false)}</div>
-<div class="menu notem r-notem" role="menu" aria-label="Note"><button class="mi" role="menuitem" data-a="note-arch">Archive this note</button><button class="mi danger" role="menuitem" data-a="note-trash">Move to trash</button></div>
+<div class="menu notem r-notem" role="menu" aria-label="Note"><button class="mi" role="menuitem" data-a="export">Export this note…</button><button class="mi" role="menuitem" data-a="note-arch">Archive this note</button><button class="mi danger" role="menuitem" data-a="note-trash">Move to trash</button></div>
 <div class="comp r-comp" role="dialog" aria-label="New comment"><div class="q r-cq"></div><textarea class="r-ctext" aria-label="Comment" placeholder="Write a comment…"></textarea><div class="row"><span style="font-size:11.5px;color:var(--mute)"><kbd>Enter</kbd> to send</span><span class="sp"></span><button class="txb" data-a="comp-cancel">Cancel</button><button class="pr" data-a="comp-add">Comment</button></div></div>
 </main>
 <div class="scrim2" data-a="sym-done" hidden></div><div class="symov r-symov" hidden></div><div class="scrim2 r-vscrim" data-a="vault-close" hidden></div><div class="vault r-vault" hidden></div>
@@ -81,7 +81,7 @@ class SemApp extends EditorBase{
 </div>
 <div class="selbar r-selbar" role="toolbar" aria-label="Selection"><button class="tx hlb" data-a="sel-hl" aria-pressed="false">${ICON('hl','s')}Highlight</button><button class="go" data-a="comment">${ICON('cmt','s')}Comment</button><button class="tx" data-a="sel-copy">Copy</button></div>
 <div class="menu gearm r-gearm" role="menu" aria-label="Settings">${gearMenuHtml(true)}</div>
-<div class="menu morem r-morem" role="menu" aria-label="More"><div class="lbl" style="padding:6px 10px 4px">Insert</div>${insMenuHtml()}<div class="lbl" style="padding:10px 10px 4px">This note</div><button class="mi" role="menuitem" data-a="note-arch">Archive this note</button><button class="mi danger" role="menuitem" data-a="note-trash">Move to trash</button></div>
+<div class="menu morem r-morem" role="menu" aria-label="More"><div class="lbl" style="padding:6px 10px 4px">Insert</div>${insMenuHtml()}<div class="lbl" style="padding:10px 10px 4px">This note</div><button class="mi" role="menuitem" data-a="export">Export this note…</button><button class="mi" role="menuitem" data-a="note-arch">Archive this note</button><button class="mi danger" role="menuitem" data-a="note-trash">Move to trash</button></div>
 <div class="scrim2" data-a="sym-done" hidden></div><div class="symov r-symov" hidden></div><div class="scrim2 r-vscrim" data-a="vault-close" hidden></div><div class="vault r-vault" hidden></div>
 
 </div>`}
@@ -560,6 +560,7 @@ class SemApp extends EditorBase{
    case 'ins':return this.toggleMenu(this.r('insm'),a);
    case 'crumb':{this.st.q='';this.closeMenus();const sc=this.r('plist');if(this.k==='web'){this.renderPages();if(sc)sc.scrollTop=0;const on=this.root.querySelector('.rail .on,.rail [aria-current]');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest'})}else this.setPages(true);return}
    case 'sync':if(!this.dev.gh)return openSettings();return runSync(this.dev,true);
+   case 'export':this.closeMenus();return openExport();
    case 'settings':this.closeMenus();return openSettings();
    case 'review':return this.setReview(!st.review);
    case 'rv-prev':return this.step(-1);

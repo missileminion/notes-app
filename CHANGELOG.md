@@ -3,6 +3,18 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.3.0-web (2026-12-04)  web only. Export
+
+### Added
+- Export. Open it from the settings (gear) menu, Export…, or from the note's menu, Export this note….
+  - This page: Markdown file, copy to clipboard, PDF in US Letter or A4, each as auto-fit (scaled so nothing is cut off) or plain (as it is), and a single HTML file. PDFs open the print dialog at the right paper size: choose Save as PDF.
+  - Many pages: a folder of markdown files or a folder of HTML files, for this notebook or all notebooks. Chrome and Edge write straight into a folder you choose; other browsers download a zip. Trash is never exported.
+  - Comments are in the same file: markdown footnotes, or numbered notes with the commented words highlighted in HTML and PDF. Math and diagrams are included in HTML and PDF.
+- Small version tag at the bottom left of the desktop layout.
+
+### Changed / Removed
+- Nothing.
+
 ## 1.2.0-web (2026-12-04)  web only. Sync safety release
 
 ### Fixed (sync)

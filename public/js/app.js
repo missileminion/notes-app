@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION="1.2.0-web";
+const APP_VERSION="1.3.0-web";
 /* Boot: load the local store, first-run notebook, choose the skin, settings sheet, Android back button, keyboard and status bar. */
 let APP=null;
 const SET=()=>loadSettings();
@@ -80,7 +80,7 @@ function mount(){
 }
 async function boot(){
   await loadLocal(DEV.local);
-  firstRun();connect();mount();
+  firstRun();connect();mount();showVersionTag();
   fitViewport();paintStatusBar();
   if(window.visualViewport)visualViewport.addEventListener('resize',fitViewport);
   window.addEventListener('resize',fitViewport);
@@ -119,6 +119,8 @@ function hardBack(){
 
 /* ---------- settings sheet ---------- */
 const overlay=()=>document.getElementById('setov');
+/* small version tag, bottom left of the desktop layout */
+function showVersionTag(){if(window.__FLAVOR!=='web'||document.getElementById('vtag'))return;const v=document.createElement('div');v.id='vtag';v.textContent='v'+APP_VERSION.replace('-web','');v.title='Version '+APP_VERSION;document.body.appendChild(v)}
 function closeSettings(){const o=overlay();if(o)o.remove()}
 function openSettings(){
   if(overlay())return;
