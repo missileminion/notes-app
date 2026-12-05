@@ -155,7 +155,8 @@ class EditorBase{
   keep(()=>{
    /* browsers copy computed styles into new lines (font, styled spans); notes are plain markdown, so drop them */
    body.querySelectorAll('font').forEach(unwrap);
-   body.querySelectorAll('span').forEach(sp=>{if(!sp.className&&!sp.dataset.c&&!sp.dataset.tex)unwrap(sp)});
+   /* never inside rendered math or diagrams: KaTeX builds fractions and scripts from plain spans */
+   body.querySelectorAll('span').forEach(sp=>{if(!sp.className&&!sp.dataset.c&&!sp.dataset.tex&&!sp.closest('.math,.mathb,.dgm,.katex,[data-ui]'))unwrap(sp)});
    body.querySelectorAll('p[style],li[style],h1[style],h2[style],h3[style],blockquote[style],pre[style],b[style],i[style],strong[style],em[style]').forEach(x=>x.removeAttribute('style'));
    [...body.querySelectorAll('ul>ul,ul>ol,ol>ul,ol>ol')].forEach(l=>{const p=l.previousElementSibling;if(p&&p.tagName==='LI')p.appendChild(l);else{const li=document.createElement('li');l.before(li);li.appendChild(l)}});
    [...body.children].forEach(el=>{

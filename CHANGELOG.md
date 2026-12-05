@@ -3,6 +3,11 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.3.1-web (2026-12-04)  web only
+
+### Fixed
+- Math fractions and scripts rendered with the top and bottom pulled far apart. The editor's cleanup removed plain spans from the note, and KaTeX builds fractions out of such spans. Math, diagrams and tool buttons are now left alone. A test now guards this.
+
 ## 1.3.0-web (2026-12-04)  web only. Export
 
 ### Added

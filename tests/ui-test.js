@@ -38,6 +38,7 @@ window.runUiTest=async function(){
   ok('heading shortcut',/\n# Heading\n/.test(md),md);
   ok('bold shortcut',/\*\*bold\*\*/.test(md),md);
   ok('inline math shortcut',/\$x\^2\$/.test(md),md);
+  ok('math fractions and scripts survive the cleanup (plain spans kept)',(()=>{const v=[...A.body().querySelectorAll('.katex .vlist > span')];return v.length>0&&v.every(x=>getComputedStyle(x).position==='relative')})(),A.body().querySelectorAll('.katex .vlist > span').length);
   ok('math engine loads and renders',!!window.katex&&!!A.body().querySelector('.math .katex'));
   ok('bullet list shortcut',/\n- item one\n- item two\n/.test(md),md);
   ok('numbered list shortcut, numbered 1 2',/\n1\. first\n2\. second\n/.test(md),md);
