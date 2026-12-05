@@ -3,6 +3,11 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.3.5-web (2026-12-04)  Boox
+
+### Changed
+- Boox: no more 'Syncing…' and 'Synced' popups at the bottom. The top bar already shows 'Synced 6:54 PM'. A popup now appears only when a sync you started fails, with the reason.
+
 ## 1.3.4-web (2026-12-04)  Boox code size
 
 ### Changed

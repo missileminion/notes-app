@@ -311,7 +311,7 @@ class EinkApp extends EditorBase{
     case 'nb-arch':return this.nbAct('archived');
     case 'nb-trash':return this.nbAct('trashed');
     case 'qclr':{st.q='';this.render();return}
-    case 'sync':{if(!this.dev.gh)return openSettings();this.toast('Syncing…');return runSync(this.dev,true).then(r=>{if(this.dev.status==='offline')this.toast('Sync problem: '+(this.dev.error||'unknown'));else if(this.dev.status==='synced')this.toast('Synced');return r})}
+    case 'sync':{if(!this.dev.gh)return openSettings();return runSync(this.dev,true).then(r=>{if(this.dev.status==='offline')this.toast('Sync problem: '+(this.dev.error||'unknown'));return r})}
     case 'refresh':return this.refreshScreen();
     case 'review':return this.setReview(!st.review);
     case 'rv-all':{st.expandAll=!st.expandAll;if(!st.expandAll){const ths=this.threads();st.openThr=new Set(ths.length?[ths[st.rvIndex].dataset.c]:[])}this.paint();return}
