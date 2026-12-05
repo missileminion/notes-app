@@ -3,6 +3,13 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.3.2-web (2026-12-04)  web only. Sync diagnostics
+
+### Changed
+- Sync no longer trusts the browser's online/offline flag (e-ink Wi-Fi and Android WebViews report it wrongly and stayed stuck on 'Offline'). It just tries, and the request decides.
+- Sync errors are explained in plain words: rejected token, missing permission, repository not found, cannot reach GitHub.
+- Boox: the sync button now says 'Sync problem' (not 'Offline') and tapping it shows the reason.
+
 ## 1.3.1-web (2026-12-04)  web only
 
 ### Fixed

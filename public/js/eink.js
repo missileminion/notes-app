@@ -97,7 +97,7 @@ class EinkApp extends EditorBase{
   const s=d.status==='syncing'?'syncing':'synced';
   if(this.morphState!==s){this.morphState=s;this.morph.set(s)}
   mc.classList.toggle('off',d.status==='offline');
-  lbl.textContent=!d.gh?'Set up sync':d.status==='syncing'?'Syncing':d.status==='offline'?'Offline':'Synced '+clock(d.last);
+  lbl.textContent=!d.gh?'Set up sync':d.status==='syncing'?'Syncing':d.status==='offline'?'Sync problem':'Synced '+clock(d.last);
   el.dataset.st=d.status;
  }
  /* ---------- modes and bars ---------- */
@@ -309,7 +309,7 @@ class EinkApp extends EditorBase{
     case 'nb-arch':return this.nbAct('archived');
     case 'nb-trash':return this.nbAct('trashed');
     case 'qclr':{st.q='';this.render();return}
-    case 'sync':if(!this.dev.gh)return openSettings();return runSync(this.dev,true);
+    case 'sync':{if(!this.dev.gh)return openSettings();this.toast('Syncing…');return runSync(this.dev,true).then(r=>{if(this.dev.status==='offline')this.toast('Sync problem: '+(this.dev.error||'unknown'));else if(this.dev.status==='synced')this.toast('Synced');return r})}
     case 'refresh':return this.refreshScreen();
     case 'review':return this.setReview(!st.review);
     case 'rv-all':{st.expandAll=!st.expandAll;if(!st.expandAll){const ths=this.threads();st.openThr=new Set(ths.length?[ths[st.rvIndex].dataset.c]:[])}this.paint();return}

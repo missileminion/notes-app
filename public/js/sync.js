@@ -311,15 +311,24 @@ function finishLocal(S,remote,want){
 /* ============ drivers ============ */
 /* a failed background sync retries quietly (growing delay); the problem is only shown after 3 misses in a row,
    or at once when you pressed sync yourself */
+function explainError(e){
+  const m=String(e&&e.message||e),st=e&&e.status;
+  if(st===401)return 'GitHub rejected the token (wrong, expired or revoked). Make a new one in Settings.';
+  if(st===403)return 'GitHub refused (token lacks Contents read and write, or rate limit). '+m.slice(0,80);
+  if(st===404)return 'Repository or branch not found, or the token cannot see it.';
+  if(st===422||st===409)return 'GitHub says the repository changed during sync; will retry.';
+  if(/failed to fetch|networkerror|load failed|network request failed/i.test(m))return 'Cannot reach GitHub (no internet, or blocked on this network).';
+  return m.slice(0,160);
+}
 function syncFail(dev,e,manual){
-  dev.fails=(dev.fails||0)+1;dev.error=String(e&&e.message||e).slice(0,160);
+  dev.fails=(dev.fails||0)+1;dev.error=explainError(e);
   dev.backoffUntil=Date.now()+Math.min(300000,15000*Math.pow(2,dev.fails-1));
   dev.status=(manual||dev.fails>=3)?'offline':'synced';
   bus.emit('status',dev);return null;
 }
 async function runSync(dev,manual=true){
   if(!dev.gh){dev.status='offline';dev.error='Not connected to GitHub';bus.emit('status',dev);return null}
-  if(!navigator.onLine){dev.status='offline';dev.error='No network';bus.emit('status',dev);return null}
+  /* navigator.onLine is unreliable (e-ink Wi-Fi, WebViews): just try, and let the request say if it failed */
   if(dev.status==='syncing')return null;
   if(!manual&&dev.backoffUntil&&Date.now()<dev.backoffUntil)return null;
   /* only one tab per browser syncs at a time */

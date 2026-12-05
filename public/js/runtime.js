@@ -15,7 +15,8 @@ function scheduleAuto(dev){
 setInterval(()=>{const d=DEV.local;if(document.hidden)return;if(Date.now()-(d.lastEdit||0)<10000)return;if(d.auto&&d.gh&&d.status!=='syncing')runSync(d,false)},POLL_EVERY);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&DEV.local.gh)runSync(DEV.local,false);if(document.hidden){persistNow();if(DEV.local.gh&&DEV.local.auto&&hasDirty(DEV.local))runSync(DEV.local,false)}});
 window.addEventListener('online',()=>{DEV.local.online=true;if(DEV.local.gh)runSync(DEV.local,false)});
-window.addEventListener('offline',()=>{DEV.local.status='offline';DEV.local.error='No network';bus.emit('status',DEV.local)});
+/* the browser's offline flag is not trusted; the next sync attempt finds out for real */
+window.addEventListener('offline',()=>{});
 window.addEventListener('pagehide',()=>{persistNow()});
 document.addEventListener('selectionchange',()=>apps.forEach(a=>a.onSel&&a.onSel()));
 bus.on('status',d=>apps.forEach(a=>{if(a.dev===d)a.updateStatus()}));

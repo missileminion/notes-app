@@ -94,6 +94,7 @@ const T=[],ok=(n,c,x)=>T.push([n,!!c,c?'':String(x||'')]);
   const found=Object.values(A.store.notes).find(n=>n.title==='Fresh from Obsidian');
   ok('a note written elsewhere is picked up',!!found&&Object.values(A.store.nbs).some(n=>n.name==='Obsidian folder'&&n.id===found.nb),JSON.stringify(Object.values(A.store.nbs).map(n=>n.name)));
   ok('it was given an id and written back',/^---\nid: /.test(A.gh.files()['Obsidian folder/Fresh from Obsidian.md']),A.gh.files()['Obsidian folder/Fresh from Obsidian.md']);
+  ok('errors are explained in plain words',/token/.test(explainError({status:401}))&&/Cannot reach/.test(explainError(new TypeError('Failed to fetch')))&&/not found/i.test(explainError({status:404})));
   /* 9. idle polls make no commits */
   await githubSync(A);await githubSync(B);const before=repo.commits.length;const tBefore=Object.assign({},repo.trees[repo.commits[before-1].tree]);await githubSync(A);await githubSync(B);const tAfter=repo.trees[repo.commits[repo.commits.length-1].tree];const diff=Object.keys(Object.assign({},tBefore,tAfter)).filter(k=>tBefore[k]!==tAfter[k]);ok('syncing with no changes makes no commits',repo.commits.length===before,repo.commits.length+' vs '+before+' changed: '+diff.join(', '));
  }catch(e){ok('no exception',false,e.stack||e)}
