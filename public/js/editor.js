@@ -186,9 +186,27 @@ class EditorBase{
   const blocks=htmlToBlocks(body),title=this.titleEl().textContent.replace(/\n/g,' ');
   const comments=n.comments.filter(c=>blocks.some(b=>(b.x||'').includes('<!--'+c.id+'-->')||(b.rows&&b.rows.some(r=>r.c.some(t=>t.includes('<!--'+c.id+'-->'))))));
   const sig=a=>JSON.stringify(a.map(b=>[b.id,sigB(b),b.cf||'']));
+  /* a sync brought in a newer version while this screen still showed the old one. The screen must never
+     overwrite it: keep only what was typed here since, merged into the newer version. */
+  if(this.st.stale){
+   this.st.stale=false;
+   const localT=noteToFile(Object.assign({},n,{blocks,title,comments})),baseT=this._baseSnap,remoteT=noteToFile(n);
+   if(!baseT||localT===baseT){this.refreshDom();return}
+   const m=mergeFile(baseT,localT,remoteT,'this device',true),mn=fileToNote(m.text,n.nb);
+   if(m.text===remoteT){this._baseSnap=remoteT;this.refreshDom();return}
+   if(m.conflicts)recoverSave({id:n.id,title:n.title||'Untitled note',text:remoteT,why:'The version from your other device, replaced by what you typed here'});
+   n.blocks=mn.blocks;n.title=mn.title;n.comments=mn.comments;this.touch(n);this._baseSnap=noteToFile(n);
+   this.refreshDom();return;
+  }
   if(sig(blocks)===sig(n.blocks)&&title===n.title&&comments.length===n.comments.length)return;
   n.blocks=blocks;n.title=title;n.comments=comments;this.touch(n);
   this.afterSave(n);
+ }
+ refreshDom(){if(this.k==='eink'){this.domNote=null;this.render()}else this.loadNote(true)}
+ /* called right before every sync: put what is on screen into the note, and remember that state as the base */
+ flushForSync(){
+  try{this.saveNote()}catch(e){}
+  const n=this.S&&this.S.notes[this.domNote];if(n&&!this.st.stale)this._baseSnap=noteToFile(n);
  }
  afterSave(n){}
  /* ---------- rich blocks: math, diagrams, code ---------- */

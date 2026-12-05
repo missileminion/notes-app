@@ -338,6 +338,7 @@ async function runSync(dev,manual=true){
   return runSyncLocked(dev,manual);
 }
 async function runSyncLocked(dev,manual){
+  if(typeof apps!=='undefined')apps.forEach(x=>{if(x.dev===dev&&x.flushForSync)x.flushForSync()});
   if(!manual&&!hasDirty(dev)&&!nbChanged(dev)){
     try{const h=await dev.gh.head();if(h&&h.commit===dev.store.base.head){dev.last=Date.now();dev.fails=0;if(dev.status==='offline'){dev.status='synced';dev.error=null;bus.emit('status',dev)}return null}}
     catch(e){return syncFail(dev,e,false)}

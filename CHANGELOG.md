@@ -3,6 +3,13 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.3.3-web (2026-12-04)  web, phone, Boox. Fixes changes being undone
+
+### Fixed
+- **A pulled change was written back over the other device (the Boox undoing deletions made on the web).** When a sync replaced the note you had open, the screen still held the old text. Before redrawing, the Boox saved that old screen text into the note as if you had typed it, then uploaded it. Now the screen is dropped and redrawn from the pulled version. If you are typing in the note while a sync arrives, only what you typed is merged into the newer version.
+- Before every sync, what is on screen is saved first, so nothing you just typed is missed by the merge.
+- Tests now cover both cases on web, phone and Boox layouts.
+
 ## 1.3.2-web (2026-12-04)  web only. Sync diagnostics
 
 ### Changed

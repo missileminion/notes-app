@@ -68,6 +68,17 @@ window.runUiTest=async function(){
   /* markdown round trip */
   const again=noteMd({title:S.notes[nid].title,blocks:mdToBlocks(md.replace(/^# .*\n/,''))});
   ok('markdown round trip is stable',again===md,again);
+  /* a sync replaces the open note while you are NOT typing: the screen shows the pulled text and nothing is written back */
+  {const n=S.notes[nid];A.flushForSync();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+   n.blocks=n.blocks.filter(b=>!(b.k==='h1'&&b.x==='Heading'));n.mod=n.mod+3000;n.dirty=false;
+   A.afterSync({pulled:1,merged:0,touched:[nid],filesPulled:false});await wait(300);A.saveNote();await wait(150);
+   ok('pulled change stays after the screen refreshes',!/\n# Heading\n/.test(noteMd(S.notes[nid]))&&n.dirty===false,noteMd(n).slice(0,120));}
+  /* a sync pulled a newer version while this screen showed the old one: the screen must not write the old text back */
+  {const n=S.notes[nid];A.flushForSync();const wasMod=n.mod;
+   n.blocks=n.blocks.filter(b=>!/Water is/.test(b.x||''));n.mod=wasMod+5000;n.dirty=false;
+   A.st.stale=true;A.saveNote();await wait(250);
+   ok('stale screen does not overwrite a pulled change',!/Water is/.test(noteMd(S.notes[nid]))&&n.dirty===false,noteMd(n).slice(-200));
+   ok('screen reloads to the pulled version',!/Water is/.test(A.body().textContent));}
   /* comment */
   if(A.touchy&&A.mode()==='edit')A.exitEdit();
   await wait(80);

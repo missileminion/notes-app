@@ -228,6 +228,8 @@ class EinkApp extends EditorBase{
    const a=document.activeElement,editing=a&&this.root.contains(a)&&a.matches&&a.matches('.body,.title,.r-ctext,td,th,figcaption');
    if(editing||st.comp||['compose','rich','edit'].includes(this.mode())){st.stale=true;return}
   }
+  /* the screen shows the old text of a note this sync replaced: drop it, never save it back */
+  if(res.touched&&res.touched.includes(this.domNote))this.domNote=null;
   this.render();
  }
   refresh(){this.render()}
