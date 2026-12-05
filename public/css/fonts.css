@@ -31,3 +31,12 @@
 
 /* small version tag, bottom left (desktop layout) */
 #vtag{position:fixed;left:6px;bottom:3px;z-index:5;font:500 9px/1 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.04em;color:#8a8f9a;opacity:.55;pointer-events:none;user-select:none}
+
+/* Boox: code the same size as the text, in a sturdier font, with darker comments; long lines wrap instead of hiding */
+.napp.eink{--mono:'IBM Plex Mono',ui-monospace,'Droid Sans Mono',monospace}
+.eink .body pre{font:500 16px/26px var(--mono)!important;padding:16px 18px;white-space:pre-wrap;word-break:break-word;overflow:visible}
+.eink .body pre[data-lang]:not([data-lang=""]){padding-top:38px}
+.eink .body pre[data-lang]:not([data-lang=""])::before{font:600 13px var(--mono);color:#000;top:10px;left:18px}
+.eink .body code{font-size:.95em}
+.eink .body pre::highlight(mat-cmt){color:#3a3a3a}
+.eink .body pre::highlight(mat-str){color:#000;text-decoration:underline dotted}

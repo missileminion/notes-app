@@ -3,6 +3,11 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.3.4-web (2026-12-04)  Boox code size
+
+### Changed
+- Boox: code blocks are the same size as the text (16 px, was 13), in IBM Plex Mono at a heavier weight, with darker comments and a bigger language label. Long lines wrap instead of being cut off.
+
 ## 1.3.3-web (2026-12-04)  web, phone, Boox. Fixes changes being undone
 
 ### Fixed
