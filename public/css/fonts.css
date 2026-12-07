@@ -38,5 +38,11 @@
 .eink .body pre[data-lang]:not([data-lang=""]){padding-top:38px}
 .eink .body pre[data-lang]:not([data-lang=""])::before{font:600 13px var(--mono);color:#000;top:10px;left:18px}
 .eink .body code{font-size:.95em}
-.eink .body pre::highlight(mat-cmt){color:#3a3a3a}
-.eink .body pre::highlight(mat-str){color:#000;text-decoration:underline dotted}
+.napp.eink .body pre::highlight(mat-cmt),.napp.eink .body pre *::highlight(mat-cmt){color:#3a3a3a}
+.napp.eink .body pre::highlight(mat-str),.napp.eink .body pre *::highlight(mat-str){color:#000;text-decoration:underline dotted}
+
+/* phone: undo and redo arrows in the top bar while editing */
+.phone .hd .hist{display:none}
+.phone .scr[data-mode="edit"] .hd .hist{display:grid}
+.phone .hd .hist:disabled{opacity:.3}
+.phone .hd .hist svg{width:22px;height:22px}

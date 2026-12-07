@@ -19,6 +19,8 @@ function caretAt(node,off){const s=getSelection(),r=document.createRange();r.set
 function caretStart(el){const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest('[data-ui],[contenteditable=false]')!==null&&el.contains(n.parentElement.closest('[data-ui],[contenteditable=false]'))?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});const t=w.nextNode();t?caretAt(t,0):caretAt(el,0)}
 function caretEnd(el){const r=document.createRange();r.selectNodeContents(el);const ui=el.lastElementChild;if(ui&&ui.dataset&&ui.dataset.ui!==undefined)r.setEndBefore(ui);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r)}
 const zwEmpty=el=>!el.textContent.replace(/[\u200B\u2060]/g,'').trim()&&!el.querySelector('img,.math,figure');
+const UNDO_SVG='<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+const REDO_SVG='<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>';
 const COPYSVG='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="11" height="12" rx="1.5"/><path d="M5 16V5.5A1.5 1.5 0 0 1 6.5 4H15"/></svg>';
 const KB_STYLES=[...LIST_STYLES];
 const mmCache=new Map();let mmReady=null,mmId=0;
@@ -148,6 +150,7 @@ class EditorBase{
   this.titleEl().textContent=n.title;
   this.body().innerHTML=blocksToHtml(n,this.S.files);
   this.decorate();this.renderRich();
+  if(!this._histBusy)this.histOpen(n);
  }
  normalize(body){
   const s=getSelection();
@@ -200,7 +203,59 @@ class EditorBase{
   }
   if(sig(blocks)===sig(n.blocks)&&title===n.title&&comments.length===n.comments.length)return;
   n.blocks=blocks;n.title=title;n.comments=comments;this.touch(n);
+  this.histPush(n,!!this._typingIn);
   this.afterSave(n);
+ }
+ /* ---------- undo / redo ----------
+    The app tidies the page as you type (markdown shortcuts, images, code blocks), and every such change wipes the
+    browser's own undo list. So the app keeps its own: one entry per saved change, with quick typing grouped. */
+ caretOff(){const b=this.body(),s=getSelection();if(!b||!s.rangeCount||!b.contains(s.anchorNode))return null;const r=document.createRange();r.selectNodeContents(b);try{r.setEnd(s.anchorNode,s.anchorOffset)}catch(e){return null}return r.toString().length}
+ caretTo(off){
+  const b=this.body();if(!b)return;
+  if(this.k!=='phone'||this.mode()==='edit'){try{b.focus({preventScroll:true})}catch(e){}}
+  if(off==null)return;
+  const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);let t,left=off,last=null;
+  while(t=w.nextNode()){if(t.parentElement&&t.parentElement.closest('[data-ui],.katex,.dgm'))continue;last=t;if(left<=t.data.length){caretAt(t,left);this.caretShow(t);return}left-=t.data.length}
+  if(last){caretAt(last,last.data.length);this.caretShow(last)}
+ }
+ caretShow(t){const el=t.parentElement;if(el&&el.scrollIntoView){const r=el.getBoundingClientRect();if(r.top<60||r.bottom>innerHeight-60)el.scrollIntoView({block:'center'})}}
+ histSnap(n){return {b:JSON.stringify(n.blocks),t:n.title,c:JSON.stringify(n.comments),k:this.caretOff()}}
+ histSame(a,b){return a.b===b.b&&a.t===b.t&&a.c===b.c}
+ histPush(n,typing){
+  const h=this._hist;
+  if(!h||h.id!==n.id){this._hist={id:n.id,list:[this.histSnap(n)],i:0};this.histPaint();return}
+  const s=this.histSnap(n),cur=h.list[h.i];
+  if(this.histSame(cur,s)){cur.k=s.k;return}
+  h.list.length=h.i+1;
+  const now=Date.now();
+  /* typing is grouped: a pause of over a second, a space, Enter or any other kind of change starts a new step */
+  if(typing&&h.typing&&now-h.at<1000&&now-h.start<4000&&h.i>0)h.list[h.i]=s;
+  else{h.list.push(s);h.i++;h.start=now;if(h.list.length>300){h.list.shift();h.i--}}
+  h.typing=typing;h.at=now;this.histPaint();
+ }
+ /* opening a note, or a sync changing the open note, starts a fresh list: undo never brings back an older synced version */
+ histOpen(n){
+  const h=this._hist;
+  if(h&&h.id===n.id&&this.histSame(h.list[h.i],this.histSnap(n)))return;
+  this._hist={id:n.id,list:[this.histSnap(n)],i:0};this.histPaint();
+ }
+ histGo(d){
+  const n=this.note();if(!n||n.id!==this.domNote)return false;
+  this._typingIn=false;this.saveNote();
+  const h=this._hist;if(!h||h.id!==n.id)return false;
+  const j=h.i+d;if(j<0||j>=h.list.length)return false;
+  /* undo puts the cursor where the undone change was made; redo where the redone change ended */
+  const s=h.list[j],k=d<0?h.list[h.i].k:s.k;h.i=j;h.typing=false;
+  n.blocks=JSON.parse(s.b);n.title=s.t;n.comments=JSON.parse(s.c);this.touch(n);
+  this._histBusy=true;try{this.renderNote(n)}finally{this._histBusy=false}
+  this.layout();this.caretTo(k);this.afterSave(n);
+  if(this.onSel)try{this.onSel()}catch(e){}
+  this.histPaint();return true;
+ }
+ histPaint(){
+  const h=this._hist;if(!this.root)return;
+  this.root.querySelectorAll('[data-a=undo]').forEach(b=>b.disabled=!h||h.i<=0);
+  this.root.querySelectorAll('[data-a=redo]').forEach(b=>b.disabled=!h||h.i>=h.list.length-1);
  }
  refreshDom(){if(this.k==='eink'){this.domNote=null;this.render()}else this.loadNote(true)}
  /* called right before every sync: put what is on screen into the note, and remember that state as the base */
@@ -895,7 +950,7 @@ class EditorBase{
  bindEditor(){
   const root=this.root;
   root.addEventListener('mousedown',e=>{
-   if(e.target.closest('.chip,.r-tl,.kb,.selbar,.menu,.ttools,.itools,.lbar,[data-a=comment],[data-a=sel-hl]')&&!e.target.closest('input,textarea'))e.preventDefault();
+   if(e.target.closest('.chip,.hist,.r-tl,.kb,.selbar,.menu,.ttools,.itools,.lbar,[data-a=comment],[data-a=sel-hl]')&&!e.target.closest('input,textarea'))e.preventDefault();
   });
   root.addEventListener('input',e=>{
    const t=e.target;
@@ -907,7 +962,8 @@ class EditorBase{
      else if(e.data===' '){later=true;setTimeout(()=>{this.blockRules();this.saveNote();this.onSel()},0)}
     }
     const pre=elOf(getSelection().anchorNode)&&elOf(getSelection().anchorNode).closest('pre');if(pre){this.fixPre(pre);scheduleCodeHL()}
-    this.saveNote();if(!later)this.onSel();this.layout();return;
+    this._typingIn=/^(insertText|insertCompositionText|deleteContentBackward|deleteContentForward)$/.test(e.inputType||'')&&e.data!==' ';
+    this.saveNote();this._typingIn=false;if(!later)this.onSel();this.layout();return;
    }
   });
   root.addEventListener('keydown',e=>{
@@ -915,6 +971,9 @@ class EditorBase{
    if(t.matches('.rep input')&&e.key==='Enter'){const v=t.value.trim();if(!v)return;e.preventDefault();this.reply(t.closest('.thr').dataset.c,v);return}
    if(t.matches('.r-ctext')){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();this.addComment(t.value)}if(e.key==='Escape')this.closeComposer();return}
    if(t.matches('.r-rtext')){if(e.key==='Escape'){this.closeRich(true)}if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();this.closeRich(true)}return}
+   if((t.matches('.title,.body')||t.closest&&t.closest('.body'))&&!(t.closest&&t.closest('.thr'))&&(e.ctrlKey||e.metaKey)&&!e.altKey&&/^[zy]$/i.test(e.key)){
+    e.preventDefault();this.histGo(/^z$/i.test(e.key)&&!e.shiftKey?-1:1);return;
+   }
    if(t.matches('.title')&&e.key==='Enter'){e.preventDefault();this.body().focus();return}
    if(!(t.matches('.body')||t.closest&&t.closest('.body')))return;
    if(e.key==='Tab'){if(this.onTabKey(e))return}
@@ -943,6 +1002,8 @@ class EditorBase{
   });
   /* Android keyboards often send Enter without a usable keydown: catch it as an input event instead */
   root.addEventListener('beforeinput',e=>{
+   /* undo/redo from the browser's Edit menu or a phone keyboard's undo key */
+   if(e.inputType==='historyUndo'||e.inputType==='historyRedo'){const t=e.target;if(t.closest&&t.closest('.body,.title')&&!t.closest('.thr')){e.preventDefault();this.histGo(e.inputType==='historyUndo'?-1:1)}return}
    if(e.inputType!=='insertParagraph'||Date.now()-(this._kdEnter||0)<300)return;
    const t=e.target;if(!(t.closest&&t.closest('.body'))||t.closest('.thr'))return;
    if(this.onEnterKey({preventDefault:()=>e.preventDefault(),shiftKey:false})){e.preventDefault();this.saveNote();return}

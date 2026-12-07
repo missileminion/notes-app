@@ -3,6 +3,16 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.4.0-web (2026-12-06)  Undo/redo and code colours
+
+### Added
+- The app keeps its own undo history per note. Ctrl+Z undoes; Ctrl+Y and Ctrl+Shift+Z redo, also from the browser's Edit menu. Quick typing is grouped into one step. Opening another note, or a sync changing the open note, starts a fresh history, so undo never brings back an older synced version.
+- Phone: undo and redo arrows in the top bar while editing.
+
+### Fixed
+- Ctrl+Z skipped or lost changes: the app tidies the page as you type (markdown shortcuts, code blocks, images), and each of those wiped the browser's own undo list.
+- Code colours (keywords, strings, comments) now attach to the code text itself, so they show in Firefox and other browsers too.
+
 ## 1.3.5-web (2026-12-04)  Boox
 
 ### Changed

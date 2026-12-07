@@ -71,15 +71,15 @@
 .phone .rail .bot .vcn{top:4px;right:6px}
 
 /* code colours: MATLAB editor scheme (keywords blue, strings purple, comments green, system commands orange); lifted for dark, greyscale for Boox */
-.napp[data-theme=light]::highlight(mat-kw){color:#0000ff}
-.napp[data-theme=light]::highlight(mat-str){color:#a020f0}
-.napp[data-theme=light]::highlight(mat-cmt){color:#228b22}
-.napp[data-theme=light]::highlight(mat-sys){color:#b28c00}
-.napp[data-theme=dark]::highlight(mat-kw){color:#7aa7ff}
-.napp[data-theme=dark]::highlight(mat-str){color:#c792ea}
-.napp[data-theme=dark]::highlight(mat-cmt){color:#5ec26a}
-.napp[data-theme=dark]::highlight(mat-sys){color:#e5c07b}
-.napp.eink::highlight(mat-kw){color:#000;text-decoration:underline}
-.napp.eink::highlight(mat-str){color:#333;text-decoration:underline dotted}
-.napp.eink::highlight(mat-cmt){color:#777}
-.napp.eink::highlight(mat-sys){color:#000;text-decoration:underline}
+.napp[data-theme=light] .body pre::highlight(mat-kw),.napp[data-theme=light] .body pre *::highlight(mat-kw){color:#0000ff}
+.napp[data-theme=light] .body pre::highlight(mat-str),.napp[data-theme=light] .body pre *::highlight(mat-str){color:#a020f0}
+.napp[data-theme=light] .body pre::highlight(mat-cmt),.napp[data-theme=light] .body pre *::highlight(mat-cmt){color:#228b22}
+.napp[data-theme=light] .body pre::highlight(mat-sys),.napp[data-theme=light] .body pre *::highlight(mat-sys){color:#b28c00}
+.napp[data-theme=dark] .body pre::highlight(mat-kw),.napp[data-theme=dark] .body pre *::highlight(mat-kw){color:#7aa7ff}
+.napp[data-theme=dark] .body pre::highlight(mat-str),.napp[data-theme=dark] .body pre *::highlight(mat-str){color:#c792ea}
+.napp[data-theme=dark] .body pre::highlight(mat-cmt),.napp[data-theme=dark] .body pre *::highlight(mat-cmt){color:#5ec26a}
+.napp[data-theme=dark] .body pre::highlight(mat-sys),.napp[data-theme=dark] .body pre *::highlight(mat-sys){color:#e5c07b}
+.napp.eink .body pre::highlight(mat-kw),.napp.eink .body pre *::highlight(mat-kw){color:#000;text-decoration:underline}
+.napp.eink .body pre::highlight(mat-str),.napp.eink .body pre *::highlight(mat-str){color:#333;text-decoration:underline dotted}
+.napp.eink .body pre::highlight(mat-cmt),.napp.eink .body pre *::highlight(mat-cmt){color:#777}
+.napp.eink .body pre::highlight(mat-sys),.napp.eink .body pre *::highlight(mat-sys){color:#000;text-decoration:underline}
