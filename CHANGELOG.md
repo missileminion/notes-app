@@ -3,6 +3,12 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.4.3 (2026-12-17)
+
+- Sync: a screen that fell behind a sync can no longer save its old content over newer text. The screen remembers which version it shows; saving only stores what was actually changed on that screen, merged into the newer version.
+- Sync: when one device deletes text that another device changed, the text is kept, whichever edit is newer.
+- Sync: before a note with text is uploaded empty, or emptied by another device, its text is saved to Recover notes.
+
 ## 1.4.2-web (2026-12-17)  Sync screen and cleanup fixes
 
 ### Fixed

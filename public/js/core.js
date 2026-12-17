@@ -352,3 +352,4 @@ const ago=ms=>{const s=Math.round((Date.now()-ms)/1000);return s<5?'just now':s<
 
 /* signature of a block, used to notice real edits */
 const sigB=b=>b?JSON.stringify([b.k,b.x,!!b.done,b.lang||'',b.lv||0,b.ls||'',b.cap||'',b.src||'',b.w||'',b.ext||'',(b.align||[]).join(''),b.rows?b.rows.map(r=>r.c):null]):null;
+const noteKey=n=>JSON.stringify([n.title||"",(n.blocks||[]).map(b=>[sigB(b),b.cf||""])]);

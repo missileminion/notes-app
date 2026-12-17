@@ -150,8 +150,13 @@ class EditorBase{
   this.titleEl().textContent=n.title;
   this.body().innerHTML=blocksToHtml(n,this.S.files);
   this.decorate();this.renderRich();
+  this.markDrawn(n);
   if(!this._histBusy)this.histOpen(n);
  }
+ /* the screen remembers which version of the note it shows. Saving compares against that, so a screen that
+    fell behind a sync can never be written over the newer version: only what was actually changed on this
+    screen is saved, merged into the newer version. */
+ markDrawn(n){this._drawnId=n.id;this._drawnFile=noteToFile(n);this._drawnKey=noteKey(n);this._drawnDom=this.body()?this.domFile():null}
  normalize(body){
   const s=getSelection();
   const keep=(fn)=>{const an=s.anchorNode,ao=s.anchorOffset,had=s.rangeCount&&body.contains(an);fn();if(had&&an.isConnected)caretAt(an,Math.min(ao,an.nodeType===3?an.data.length:an.childNodes.length))};
@@ -189,22 +194,23 @@ class EditorBase{
   const blocks=htmlToBlocks(body),title=this.titleEl().textContent.replace(/\n/g,' ');
   const comments=n.comments.filter(c=>blocks.some(b=>(b.x||'').includes('<!--'+c.id+'-->')||(b.rows&&b.rows.some(r=>r.c.some(t=>t.includes('<!--'+c.id+'-->'))))));
   const sig=a=>JSON.stringify(a.map(b=>[b.id,sigB(b),b.cf||'']));
-  /* a sync brought in a newer version while this screen still showed the old one. The screen must never
-     overwrite it: keep only what was typed here since, merged into the newer version. */
-  if(this.st.stale){
+  const drawn=this._drawnId===n.id&&this._drawnFile!=null;
+  const screenChanged=!drawn||this.domFile()!==this._drawnDom;
+  const modelMoved=drawn&&noteKey(n)!==this._drawnKey;
+  if(modelMoved){
    this.st.stale=false;
-   /* nothing typed since the sync started: just show the newer version */
-   if(this._baseDom==null||this.domFile()===this._baseDom){this.refreshDom();return}
-   const localT=noteToFile(Object.assign({},n,{blocks,title,comments})),baseT=this._baseSnap,remoteT=noteToFile(n);
-   if(!baseT||localT===baseT){this.refreshDom();return}
-   const m=mergeFile(baseT,localT,remoteT,'this device',true),mn=fileToNote(m.text,n.nb);
-   if(m.text===remoteT){this._baseSnap=remoteT;this.refreshDom();return}
-   if(m.conflicts)recoverSave({id:n.id,title:n.title||'Untitled note',text:remoteT,why:'The version from your other device, replaced by what you typed here'});
-   n.blocks=mn.blocks;n.title=mn.title;n.comments=mn.comments;this.touch(n);this._baseSnap=noteToFile(n);
-   this.refreshDom();return;
+   /* nothing changed on this screen: it is only behind, so show the newer version and save nothing */
+   if(!screenChanged){const k=this.caretOff();this.refreshDom();if(k!=null)this.caretTo(k);return}
+   /* changed here and elsewhere: keep both. Base is the version this screen was drawn from. */
+   const localT=noteToFile(Object.assign({},n,{blocks,title,comments})),remoteT=noteToFile(n);
+   const m=mergeFile(this._drawnFile,localT,remoteT,'this device',true),mn=fileToNote(m.text,n.nb);
+   if(m.conflicts)recoverSave({id:n.id,title:n.title||'Untitled note',text:remoteT,why:'The version from your other device, before what you typed here was merged in'});
+   if(m.text!==remoteT){n.blocks=mn.blocks;n.title=mn.title;n.comments=mn.comments;this.touch(n);this.afterSave(n)}
+   const k=this.caretOff();this.refreshDom();if(k!=null)this.caretTo(k);return;
   }
   if(sig(blocks)===sig(n.blocks)&&title===n.title&&comments.length===n.comments.length)return;
   n.blocks=blocks;n.title=title;n.comments=comments;this.touch(n);
+  this._drawnFile=noteToFile(n);this._drawnKey=noteKey(n);this._drawnDom=this.domFile();
   this.histPush(n,!!this._typingIn);
   this.afterSave(n);
  }
@@ -264,8 +270,6 @@ class EditorBase{
  flushForSync(){
   this._syncFlushAt=Date.now();
   try{this.saveNote()}catch(e){}
-  const n=this.S&&this.S.notes[this.domNote];if(n&&!this.st.stale)this._baseSnap=noteToFile(n);
-  if(!this.st.stale)this._baseDom=n&&this.body()?this.domFile():null;
  }
  /* what the screen shows, written the same way every time (so 'did anything change on screen?' compares like with like) */
  domFile(){const b=this.body();return JSON.stringify([this.titleEl().textContent.replace(/\n/g,' '),htmlToBlocks(b).map(x=>[sigB(x),x.cf||''])])}

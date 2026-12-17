@@ -94,9 +94,14 @@ function merge3(base,a,b,who,preferA,words){
     else if(sameLines(C,B))out.push(...A);
     else if(sameLines(A,C))out.push(...A);
     else{
+      const blank=x=>x.every(l=>!l.trim());
+      /* one side deleted text the other side changed: the text always stays, whichever side is newer */
+      if(!words&&blank(A)!==blank(C)){out.push(...(blank(A)?C:A))}
+      else{
       const w=words?null:mergeWords(B,A,C);
       if(w)out.push(...w);
       else{conflicts++;out.push(...(words||preferA!==false?A:C))}
+      }
     }
     if(i<base.length)out.push(base[i]);
     bi=i+1;ai=ja+1;bj=jb+1;
@@ -221,7 +226,10 @@ async function githubSync(dev){
       if(!L){if(base!==undefined&&!remoteChanged)continue;S.notes[rn.id]=Object.assign(rn,{dirty:false});res.pulled++;res.touched.push(rn.id);continue}
       if(L.gone){continue}
       if(!remoteChanged)continue;
-      if(!L.dirty){S.notes[rn.id]=Object.assign(rn,{dirty:false});res.pulled++;res.touched.push(rn.id);continue}
+      if(!L.dirty){
+        const words=t=>splitFile(t).body.replace(/^# [^\n]*\n/,'').replace(/<!--[^]*?-->/g,'').trim(),lt=noteToFile(L);
+        if(words(lt)&&!words(r.text))await recoverSave({id:L.id,title:L.title||'Untitled note',text:lt,why:'Its text here before another device emptied it'});
+        S.notes[rn.id]=Object.assign(rn,{dirty:false});res.pulled++;res.touched.push(rn.id);continue}
       const localText=noteToFile(L),preferLocal=(L.mod||0)>=(rn.mod||0);
       const m=mergeFile(base||r.text,localText,r.text,'other device',preferLocal),mn=fileToNote(m.text,nbId);
       if(m.conflicts)await recoverSave({id:rn.id,title:(preferLocal?rn.title:L.title)||'Untitled note',text:preferLocal?r.text:localText,why:'Same words edited on two devices; this is the version that was not kept'});
@@ -261,6 +269,12 @@ async function githubSync(dev){
       if(S.files[hash])continue;
       const b64=await gh.blob(remote[p]),ext=(p.match(/\.(\w+)$/)||[])[1]||'png',mime=ext==='jpg'?'image/jpeg':'image/png';
       S.files[hash]={mime,data:'data:'+mime+';base64,'+b64};res.pulled++;res.filesPulled=true;
+    }
+    /* a note that had text and is about to be uploaded empty: keep the text in Recover first, whatever the reason */
+    for(const n of Object.values(S.notes)){
+      const was=B.notes[n.id];if(n.gone||!n.dirty||!was)continue;
+      const words=t=>splitFile(t).body.replace(/^# [^\n]*\n/,'').replace(/<!--[^]*?-->/g,'').trim();
+      if(words(was)&&!words(noteToFile(n)))await recoverSave({id:n.id,title:n.title||'Untitled note',text:was,why:'Its text before this device saved it empty'});
     }
     /* ---- push: everything that differs from what the repo has ---- */
     const lay=layoutPaths(S),entries=[],want={},newPaths={};
