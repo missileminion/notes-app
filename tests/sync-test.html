@@ -95,10 +95,11 @@ const T=[],ok=(n,c,x)=>T.push([n,!!c,c?'':String(x||'')]);
   ok('a note written elsewhere is picked up',!!found&&Object.values(A.store.nbs).some(n=>n.name==='Obsidian folder'&&n.id===found.nb),JSON.stringify(Object.values(A.store.nbs).map(n=>n.name)));
   ok('it was given an id and written back',/^---\nid: /.test(A.gh.files()['Obsidian folder/Fresh from Obsidian.md']),A.gh.files()['Obsidian folder/Fresh from Obsidian.md']);
   /* 8b. an old app version wrote 'Conflicting edit' copies: the new app removes them and pushes the clean note */
-  {const P=Object.keys(A.gh.files()).find(p=>/^---\nid: a1\n/.test(A.gh.files()[p]));const cur=A.gh.files()[P];const old=cur.replace(/\n(# [^\n]*)\n\n([^\n]*)\n/,(m,hd,l)=>'\n'+hd+'\n\n'+l+'\n\n<!--conflict:other device-->\n'+l+' (copy)\n');
+  {const P=Object.keys(A.gh.files()).find(p=>/^---\nid: a1\n/.test(A.gh.files()[p]));const cur=A.gh.files()[P];const old=cur.replace(/\n(# [^\n]*)\n\n([^\n]*)\n/,(m,hd,l)=>'\n'+hd+'\n\n'+l+'\n\n<!--conflict:other device-->\n'+l+'\n\n<!--conflict:other device-->\n'+l+' (changed)\n');
    const bl=repo.commits[repo.commits.length-1],t=Object.assign({},repo.trees[bl.tree]);const s=h(old);repo.blobs[s]={text:old};t[P]=s;const ts=h(JSON.stringify(t));repo.trees[ts]=t;repo.commits.push({id:'c'+(++repo.n),tree:ts});
    const r1=await githubSync(B);const after=A.gh.files()[P];
-   ok('old conflict copies are removed and the clean note pushed',old!==cur&&/conflict:/.test(old)&&r1.cleaned===1&&!/conflict:|\(copy\)/.test(after)&&!B.store.notes.a1.blocks.some(b=>b.cf),JSON.stringify(r1)+after);
+   ok('old copies tidied: exact repeats removed, different text kept, no marks',old!==cur&&(old.match(/conflict:/g)||[]).length===2&&r1.cleaned===1&&!/conflict:/.test(after)&&/\(changed\)/.test(after)&&after.split(old.match(/\n# [^\n]*\n\n([^\n]*)\n/)[1]+'\n').length===2&&!B.store.notes.a1.blocks.some(b=>b.cf),JSON.stringify(r1)+after);
+   {const id='allcf';B.store.notes[id]={id,nb:B.store.notes.a1.nb,title:'All marked',blocks:mdToBlocks('<!--conflict:other device-->\nKeep me\n\n<!--conflict:other device-->\nKeep me'),comments:[],mod:Date.now(),dirty:true};await githubSync(B);ok('a note made only of marked copies keeps its text',/Keep me/.test(noteMd(B.store.notes[id]))&&noteMd(B.store.notes[id]).split('Keep me').length===2,noteMd(B.store.notes[id]))}
    await githubSync(A);ok('the other device gets the clean note too',!A.store.notes.a1.blocks.some(b=>b.cf)&&noteToFile(A.store.notes.a1)===noteToFile(B.store.notes.a1));}
   ok('errors are explained in plain words',/token/.test(explainError({status:401}))&&/Cannot reach/.test(explainError(new TypeError('Failed to fetch')))&&/not found/i.test(explainError({status:404})));
   /* 9. idle polls make no commits */

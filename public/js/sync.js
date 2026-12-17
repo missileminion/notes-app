@@ -228,13 +228,19 @@ async function githubSync(dev){
       mn.mod=Math.max(mn.mod,L.mod||0);S.notes[rn.id]=Object.assign(mn,{dirty:m.text!==r.text});
       res.merged++;res.conflicts+=m.conflicts;res.touched.push(rn.id);
     }
-    /* old app versions (before 1.2) wrote 'Conflicting edit from other device' copies into notes. Remove them:
-       the note keeps the plain copy, and the full note as it was (copies included) goes to Recover first. */
+    /* old app versions (before 1.2) wrote 'Conflicting edit from other device' copies into notes. Tidy them up
+       without ever losing text: a marked copy that repeats text already in the note is removed, any other
+       marked copy just loses its mark and stays as normal text. The note as it was goes to Recover first. */
     for(const n of Object.values(S.notes)){
       if(n.gone||!(n.blocks||[]).some(b=>b.cf||(b.rows&&b.rows.some(r=>r.cf))))continue;
-      await recoverSave({id:n.id,title:n.title||'Untitled note',text:noteToFile(n),why:'Before removing the duplicate copies an old app version made'});
-      n.blocks=n.blocks.filter(b=>!b.cf);n.blocks.forEach(b=>{if(b.rows){b.rows=b.rows.filter(r=>!r.cf)}});
-      if(!n.blocks.length)n.blocks=[{id:uid('b'),k:'p',x:''}];
+      await recoverSave({id:n.id,title:n.title||'Untitled note',text:noteToFile(n),why:'Before tidying the duplicate copies an old app version made'});
+      const key=b=>sigB(b),seen=new Set(n.blocks.filter(b=>!b.cf).map(key)),out=[];
+      for(const b of n.blocks){
+        if(b.rows){const rs=new Set(b.rows.filter(r=>!r.cf).map(r=>JSON.stringify(r.c)));b.rows=b.rows.filter(r=>{if(!r.cf)return true;const k=JSON.stringify(r.c);delete r.cf;if(rs.has(k))return false;rs.add(k);return true})}
+        if(b.cf){const k=key(Object.assign({},b,{cf:undefined}));delete b.cf;if(seen.has(k))continue;seen.add(k)}
+        out.push(b);
+      }
+      n.blocks=out.length?out:[{id:uid('b'),k:'p',x:''}];
       n.dirty=true;res.touched.push(n.id);res.cleaned=(res.cleaned||0)+1;
     }
     /* notes deleted on the other side */

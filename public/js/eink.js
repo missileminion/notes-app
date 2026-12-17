@@ -219,7 +219,7 @@ class EinkApp extends EditorBase{
   },60);
  }
  afterSync(res){
-  if(!(res&&(res.pulled||res.merged)))return;
+  if(!(res&&(res.pulled||res.merged||(res.touched&&res.touched.length))))return;
   const st=this.st;
   if(st.symFor||this.dragging)return;
   if(st.nb&&!isLiveNb(this.S.nbs[st.nb])){return this.go('lib',null,null)}

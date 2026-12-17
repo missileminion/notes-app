@@ -363,7 +363,7 @@ class SemApp extends EditorBase{
   if(!this._slt){this._slt=setInterval(()=>{if(this.root.isConnected)this.paintSyncLabel();else{clearInterval(this._slt);this._slt=0}},15000)}
  }
  afterSync(res){
-  if(!(res&&(res.pulled||res.merged)))return;
+  if(!(res&&(res.pulled||res.merged||(res.touched&&res.touched.length))))return;
   const st=this.st;
   const prevNote=st.note;
   if(!isLiveNb(this.S.nbs[st.nb])){const f=this.nbs()[0];st.nb=f?f.id:null}
@@ -374,8 +374,10 @@ class SemApp extends EditorBase{
   if(!st.symFor&&!this.dragging)this.renderPages();
   if(st.note&&(res.touched.includes(st.note)||res.filesPulled)){
    const a=document.activeElement,editing=a&&this.root.contains(a)&&a.matches&&a.matches('.body,.title,.r-ctext,.rep input,td,th,figcaption');
-   if(editing||st.comp||['compose','rich'].includes(this.mode())){st.stale=true;return}
-   this.loadNote(true);
+   /* only hold the old screen if something was typed while the sync ran; then merge as soon as typing pauses */
+   const typedDuring=(this.dev.lastEdit||0)>(this._syncFlushAt||0);
+   if(st.comp||['compose','rich'].includes(this.mode())||(editing&&typedDuring)){st.stale=true;this.staleWatch();return}
+   const k=editing?this.caretOff():null;this.loadNote(true);if(editing)this.caretTo(k);
   }
  }
  refresh(){this.renderRail();this.renderPages();if(this.st.note&&!this.st.comp)this.loadNote(true)}

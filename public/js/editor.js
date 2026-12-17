@@ -193,6 +193,8 @@ class EditorBase{
      overwrite it: keep only what was typed here since, merged into the newer version. */
   if(this.st.stale){
    this.st.stale=false;
+   /* nothing typed since the sync started: just show the newer version */
+   if(this._baseDom==null||this.domFile()===this._baseDom){this.refreshDom();return}
    const localT=noteToFile(Object.assign({},n,{blocks,title,comments})),baseT=this._baseSnap,remoteT=noteToFile(n);
    if(!baseT||localT===baseT){this.refreshDom();return}
    const m=mergeFile(baseT,localT,remoteT,'this device',true),mn=fileToNote(m.text,n.nb);
@@ -260,10 +262,16 @@ class EditorBase{
  refreshDom(){if(this.k==='eink'){this.domNote=null;this.render()}else this.loadNote(true)}
  /* called right before every sync: put what is on screen into the note, and remember that state as the base */
  flushForSync(){
+  this._syncFlushAt=Date.now();
   try{this.saveNote()}catch(e){}
   const n=this.S&&this.S.notes[this.domNote];if(n&&!this.st.stale)this._baseSnap=noteToFile(n);
+  if(!this.st.stale)this._baseDom=n&&this.body()?this.domFile():null;
  }
+ /* what the screen shows, written the same way every time (so 'did anything change on screen?' compares like with like) */
+ domFile(){const b=this.body();return JSON.stringify([this.titleEl().textContent.replace(/\n/g,' '),htmlToBlocks(b).map(x=>[sigB(x),x.cf||''])])}
  afterSave(n){}
+ /* the screen is behind a sync because typing was going on: bring it up to date once typing pauses */
+ staleWatch(){clearTimeout(this._staleT);this._staleT=setTimeout(()=>{if(!this.st.stale)return;if(Date.now()-(this.dev.lastEdit||0)<2500||this.st.comp||['compose','rich'].includes(this.mode()))return this.staleWatch();const k=this.caretOff();this.saveNote();if(!this.st.stale&&k!=null)this.caretTo(k)},1500)}
  /* ---------- rich blocks: math, diagrams, code ---------- */
  renderRich(scope){
   scope=scope||this.body();if(!scope)return;

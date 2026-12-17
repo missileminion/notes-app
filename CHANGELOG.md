@@ -3,6 +3,13 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.4.2-web (2026-12-17)  Sync screen and cleanup fixes
+
+### Fixed
+- The 1.4.1 cleanup could empty a note: when every copy in a note was marked as a conflict, it removed all of them. Now it never removes text. A marked copy that repeats text already in the note is removed, and any other marked copy just loses its mark and stays. (The note as it was before the 1.4.1 cleanup is in Settings → Recover notes.)
+- Web and phone: after a sync changed the open note, the screen could keep showing the old text while saying "Synced just now". This happened when the cursor was in the note, or when a sync only tidied the note. The screen now updates as soon as the sync finishes and keeps the cursor where it was. If you were typing while the sync ran, both your typing and the other device's change are kept, and the screen catches up within a few seconds of you pausing.
+- Deciding whether you typed since a sync now compares the screen with itself, not with a differently formatted copy, so a screen you didn't touch can't win over a newer version from another device.
+
 ## 1.4.1-web (2026-12-16)  Old conflict copies
 
 ### Fixed
