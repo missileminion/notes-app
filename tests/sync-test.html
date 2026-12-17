@@ -94,6 +94,12 @@ const T=[],ok=(n,c,x)=>T.push([n,!!c,c?'':String(x||'')]);
   const found=Object.values(A.store.notes).find(n=>n.title==='Fresh from Obsidian');
   ok('a note written elsewhere is picked up',!!found&&Object.values(A.store.nbs).some(n=>n.name==='Obsidian folder'&&n.id===found.nb),JSON.stringify(Object.values(A.store.nbs).map(n=>n.name)));
   ok('it was given an id and written back',/^---\nid: /.test(A.gh.files()['Obsidian folder/Fresh from Obsidian.md']),A.gh.files()['Obsidian folder/Fresh from Obsidian.md']);
+  /* 8b. an old app version wrote 'Conflicting edit' copies: the new app removes them and pushes the clean note */
+  {const P=Object.keys(A.gh.files()).find(p=>/^---\nid: a1\n/.test(A.gh.files()[p]));const cur=A.gh.files()[P];const old=cur.replace(/\n(# [^\n]*)\n\n([^\n]*)\n/,(m,hd,l)=>'\n'+hd+'\n\n'+l+'\n\n<!--conflict:other device-->\n'+l+' (copy)\n');
+   const bl=repo.commits[repo.commits.length-1],t=Object.assign({},repo.trees[bl.tree]);const s=h(old);repo.blobs[s]={text:old};t[P]=s;const ts=h(JSON.stringify(t));repo.trees[ts]=t;repo.commits.push({id:'c'+(++repo.n),tree:ts});
+   const r1=await githubSync(B);const after=A.gh.files()[P];
+   ok('old conflict copies are removed and the clean note pushed',old!==cur&&/conflict:/.test(old)&&r1.cleaned===1&&!/conflict:|\(copy\)/.test(after)&&!B.store.notes.a1.blocks.some(b=>b.cf),JSON.stringify(r1)+after);
+   await githubSync(A);ok('the other device gets the clean note too',!A.store.notes.a1.blocks.some(b=>b.cf)&&noteToFile(A.store.notes.a1)===noteToFile(B.store.notes.a1));}
   ok('errors are explained in plain words',/token/.test(explainError({status:401}))&&/Cannot reach/.test(explainError(new TypeError('Failed to fetch')))&&/not found/i.test(explainError({status:404})));
   /* 9. idle polls make no commits */
   await githubSync(A);await githubSync(B);const before=repo.commits.length;const tBefore=Object.assign({},repo.trees[repo.commits[before-1].tree]);await githubSync(A);await githubSync(B);const tAfter=repo.trees[repo.commits[repo.commits.length-1].tree];const diff=Object.keys(Object.assign({},tBefore,tAfter)).filter(k=>tBefore[k]!==tAfter[k]);ok('syncing with no changes makes no commits',repo.commits.length===before,repo.commits.length+' vs '+before+' changed: '+diff.join(', '));

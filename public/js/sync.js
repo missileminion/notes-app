@@ -228,6 +228,15 @@ async function githubSync(dev){
       mn.mod=Math.max(mn.mod,L.mod||0);S.notes[rn.id]=Object.assign(mn,{dirty:m.text!==r.text});
       res.merged++;res.conflicts+=m.conflicts;res.touched.push(rn.id);
     }
+    /* old app versions (before 1.2) wrote 'Conflicting edit from other device' copies into notes. Remove them:
+       the note keeps the plain copy, and the full note as it was (copies included) goes to Recover first. */
+    for(const n of Object.values(S.notes)){
+      if(n.gone||!(n.blocks||[]).some(b=>b.cf||(b.rows&&b.rows.some(r=>r.cf))))continue;
+      await recoverSave({id:n.id,title:n.title||'Untitled note',text:noteToFile(n),why:'Before removing the duplicate copies an old app version made'});
+      n.blocks=n.blocks.filter(b=>!b.cf);n.blocks.forEach(b=>{if(b.rows){b.rows=b.rows.filter(r=>!r.cf)}});
+      if(!n.blocks.length)n.blocks=[{id:uid('b'),k:'p',x:''}];
+      n.dirty=true;res.touched.push(n.id);res.cleaned=(res.cleaned||0)+1;
+    }
     /* notes deleted on the other side */
     {
       const gone=Object.keys(B.notes).filter(id=>{if(seen.has(id))return false;const L=S.notes[id];return L&&!L.gone&&!L.dirty});
@@ -282,7 +291,7 @@ async function githubSync(dev){
     });
     if(!entries.length){S.nbsDirty=false;B.head=head.commit;finishLocal(S,remote,want);return res}
     try{
-      const nh=await gh.commit(head,entries,'Sync from '+dev.name+' '+new Date().toISOString().slice(0,19).replace('T',' '));
+      const nh=await gh.commit(head,entries,'Sync from '+dev.name+(typeof APP_VERSION!=='undefined'?' (app '+APP_VERSION+')':'')+' '+new Date().toISOString().slice(0,19).replace('T',' '));
       const nt={};(await gh.tree(nh.tree)).forEach(e=>{if(e.type==='blob')nt[e.path]=e.sha});
       B.head=nh.commit;res.pushed+=entries.filter(e=>!e.del).length;
       S.nbsDirty=false;

@@ -3,6 +3,14 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.4.1-web (2026-12-16)  Old conflict copies
+
+### Fixed
+- Notes showing "Conflicting edit from other device" copies. Only app versions before 1.2 write these, so a device still on an old version was syncing. Every newer device now removes the copies on its next sync, saves the note as it was (copies included) in Recover first, and uploads the clean note.
+
+### Added
+- Each sync on GitHub now names the app version in its message ("Sync from Phone (app 1.4.1-web)"), so a device on an old version is easy to spot in the repository history.
+
 ## 1.4.0-web (2026-12-06)  Undo/redo and code colours
 
 ### Added
