@@ -3,6 +3,10 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.4.5 (2026-12-17)
+
+- Blank lines you add between paragraphs now sync. They were dropped when the note was written to its markdown file, so other devices showed the paragraphs run together. They are now written as &nbsp; (Obsidian shows that as an empty line too). Blank lines at the very start or end of a note are still left out.
+
 ## 1.4.4 (2026-12-17)
 
 - Sync dot on the phone and web now has four states: solid (synced), ring (changes not uploaded yet), pulsing (syncing), red (failed or not set up). The web label says "Not uploaded yet" when changes are waiting.

@@ -133,6 +133,7 @@ function mdToBlocks(md){
     if(/^\s*$/.test(l)){i++;unit=0;continue}
     if(m=l.match(/^<!--list-style:(\w+)-->\s*$/)){pendLs=m[1];i++;continue}
     if(m=l.match(/^<!--conflict:(.*)-->\s*$/)){pendCf=m[1]||'other device';i++;continue}
+    if(/^(&nbsp;|\u00A0)\s*$/.test(l)){push({k:'p',x:''});i++;unit=0;continue}
     if(m=l.match(/^```\s*([\w+#.-]*)/)){
       let j=i+1;const buf=[];while(j<L.length&&!/^```/.test(L[j]))buf.push(L[j++]);
       const lang=(m[1]||'').toLowerCase(),src=buf.join('\n');
@@ -210,8 +211,12 @@ function noteMd(n){
     let pre='';
     if(b.k==='ol'&&b.ls&&b.ls!=='num'&&(!prev||!isList(prev)||(b.lv||0)===0&&prev.k!=='ol'))pre='<!--list-style:'+b.ls+'-->\n';
     if(b.cf)pre+='<!--conflict:'+b.cf+'-->\n';
-    /* an empty paragraph has no markdown form: it only separates what is around it */
-    if(b.k==='p'&&!String(b.x||'').trim()){prev=b;return}
+    /* an empty paragraph is a blank line you made on purpose. Markdown drops plain blank lines, so it is written
+       as &nbsp; (other editors such as Obsidian show that as an empty line). Empty lines at the very start or end are left out. */
+    if(b.k==='p'&&!String(b.x||'').trim()){
+      if(!wrote||!n.blocks.slice(i+1).some(x=>!(x.k==='p'&&!String(x.x||'').trim()))){prev=b;return}
+      out+='\n\n'+pre+'&nbsp;';prev=b;return;
+    }
     out+=(wrote?(prev&&isList(prev)&&isList(b)?'\n':'\n\n'):'')+pre+blockMd(b,num);prev=b;wrote=true;
   });
   return out+'\n';
