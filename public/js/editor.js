@@ -70,7 +70,9 @@ function matTokens(src){
   return out;
 }
 let hlTimer=null;
-function scheduleCodeHL(){clearTimeout(hlTimer);hlTimer=setTimeout(()=>{applyCodeHL();applyCodeLines()},90)}
+/* spell check is on for note text, but code, inline code and maths are left alone */
+function noSpell(){document.querySelectorAll('.napp .body pre:not([spellcheck]),.napp .body code:not([spellcheck]),.napp .body .math:not([spellcheck]),.napp .body .mathb:not([spellcheck])').forEach(e=>e.spellcheck=false)}
+function scheduleCodeHL(){clearTimeout(hlTimer);hlTimer=setTimeout(()=>{noSpell();applyCodeHL();applyCodeLines()},90)}
 addEventListener('resize',()=>scheduleCodeHL());
 /* measure again whenever a code block changes size or first appears on screen, and once fonts have loaded
    (a block measured before it was laid out would put every number at the top) */
