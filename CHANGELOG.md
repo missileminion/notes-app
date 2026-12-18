@@ -3,6 +3,11 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.4.6 (2026-12-17)
+
+- PDF export: the browser no longer prints its own header and footer (note title, about:srcdoc, page number, date). The page margins are now part of the document and repeat on every page.
+- Code blocks show small line numbers on the left. A wrapped long line keeps one number. The numbers are not part of the text, so they are never copied, saved or exported.
+
 ## 1.4.5 (2026-12-17)
 
 - Blank lines you add between paragraphs now sync. They were dropped when the note was written to its markdown file, so other devices showed the paragraphs run together. They are now written as &nbsp; (Obsidian shows that as an empty line too). Blank lines at the very start or end of a note are still left out.

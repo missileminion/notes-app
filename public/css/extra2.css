@@ -30,6 +30,12 @@
 .napp .body pre[data-lang]:not([data-lang=""])::before{content:attr(data-lang);position:absolute;top:8px;left:16px;font:600 10px var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--mute)}
 .napp .cpy{position:absolute;top:6px;right:8px;display:inline-flex;gap:6px;align-items:center;height:26px;padding:0 9px;border-radius:8px;font:500 12px var(--ui);color:var(--mute);background:transparent;opacity:0;transition:opacity .15s}
 .napp .body pre:hover .cpy,.napp .body pre:focus-within .cpy,.napp.phone .cpy{opacity:1}
+.napp .body pre{padding-left:3.4em!important}
+.napp .body pre[data-lang]:not([data-lang=""])::before{left:3.4em}
+.napp .lnum{position:absolute;left:0;top:0;width:2.6em;height:100%;pointer-events:none;user-select:none;-webkit-user-select:none}
+.napp .lnum i{position:absolute;right:0;display:flex;align-items:center;justify-content:flex-end;font:400 .74em var(--mono);font-style:normal;color:var(--mute);opacity:.75}
+.napp .lnum i::before{content:attr(data-n)}
+.napp.eink .lnum i{color:#555;opacity:1}
 .napp .cpy:hover{background:var(--hover);color:var(--text)}
 /* tables */
 .napp .tw{position:relative;margin:16px 0;overflow-x:auto;overflow-y:visible}

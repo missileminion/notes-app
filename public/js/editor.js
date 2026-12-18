@@ -70,14 +70,38 @@ function matTokens(src){
   return out;
 }
 let hlTimer=null;
-function scheduleCodeHL(){clearTimeout(hlTimer);hlTimer=setTimeout(applyCodeHL,90)}
+function scheduleCodeHL(){clearTimeout(hlTimer);hlTimer=setTimeout(()=>{applyCodeHL();applyCodeLines()},90)}
+addEventListener('resize',()=>scheduleCodeHL());
+/* small line numbers beside code blocks. Long lines wrap, so each number is placed where its line really starts.
+   The numbers are drawn with CSS (data-n), so they are never part of the text, the caret position or a copy. */
+function applyCodeLines(){
+  document.querySelectorAll('.napp .body pre').forEach(pre=>{
+    let g=pre.querySelector(':scope>.lnum');
+    if(!g){g=document.createElement('span');g.className='lnum';g.dataset.ui='1';g.contentEditable='false';g.setAttribute('aria-hidden','true');pre.appendChild(g)}
+    /* line breaks can be newline characters or <br> elements (typing Enter may add either) */
+    const nodes=[],w=document.createTreeWalker(pre,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT,{acceptNode:n=>{const el=n.nodeType===1?n:n.parentElement;if(el&&el.closest('.cpy,.lnum'))return NodeFilter.FILTER_REJECT;return n.nodeType===3||(n.tagName==='BR'&&n.dataset.ui===undefined)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP}});
+    let t,text='';while(t=w.nextNode()){if(t.nodeType===3){nodes.push([t,text.length]);text+=t.data}else text+='\n'}
+    const loc=p=>{for(let k=nodes.length-1;k>=0;k--)if(p>=nodes[k][1])return [nodes[k][0],p-nodes[k][1]];return null};
+    const starts=[0];for(let i=0;i<text.length;i++)if(text[i]==='\n')starts.push(i+1);
+    if(starts.length>1&&starts[starts.length-1]===text.length&&!pre.querySelector('br[data-ui]'))starts.pop();
+    const box=pre.getBoundingClientRect(),lh=parseFloat(getComputedStyle(pre).lineHeight)||20,pt=parseFloat(getComputedStyle(pre).paddingTop)||0;
+    let prev=null;const tops=starts.map(p=>{
+      let y=null;
+      if(p<text.length){const a=loc(p);if(a&&a[1]<a[0].data.length){const r=new Range();r.setStart(a[0],a[1]);r.setEnd(a[0],a[1]+1);const rs=r.getClientRects();if(rs.length)y=rs[0].top-box.top}}
+      if(y==null)y=prev==null?pt:prev+lh;
+      prev=y;return y;
+    });
+    const html=tops.map((y,i)=>'<i data-n="'+(i+1)+'" style="top:'+Math.round(y)+'px;height:'+lh+'px"></i>').join('');
+    if(g._h!==html){g.innerHTML=html;g._h=html}
+  });
+}
 function applyCodeHL(){
   if(!(window.CSS&&CSS.highlights&&window.Highlight))return;
   const sets={kw:[],str:[],cmt:[],sys:[]};
   document.querySelectorAll('.napp .body pre').forEach(pre=>{
     const lang=(pre.dataset.lang||'').toLowerCase();
     if(lang&&!['matlab','m','octave'].includes(lang))return;
-    const nodes=[],w=document.createTreeWalker(pre,NodeFilter.SHOW_TEXT,{acceptNode:n=>(n.parentElement&&n.parentElement.closest('.cpy'))?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+    const nodes=[],w=document.createTreeWalker(pre,NodeFilter.SHOW_TEXT,{acceptNode:n=>(n.parentElement&&n.parentElement.closest('.cpy,.lnum'))?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
     let t,text='';while(t=w.nextNode()){nodes.push([t,text.length]);text+=t.data}
     if(!text)return;
     const loc=p=>{for(let k=nodes.length-1;k>=0;k--)if(p>=nodes[k][1])return [nodes[k][0],p-nodes[k][1]];return null};
@@ -182,7 +206,7 @@ class EditorBase{
    [...body.querySelectorAll('ul,ol')].forEach(l=>{if(!l.children.length)l.remove()});
    [...body.children].forEach(el=>{
     if(el.tagName==='PRE'&&el.nextElementSibling&&el.nextElementSibling.tagName==='PRE'&&(el.dataset.lang||'')===(el.nextElementSibling.dataset.lang||'')&&(!el.nextElementSibling.dataset.id||el.nextElementSibling.dataset.id===el.dataset.id)){
-     const n=el.nextElementSibling;$$('.cpy',el).forEach(x=>x.remove());$$('.cpy',n).forEach(x=>x.remove());
+     const n=el.nextElementSibling;$$('.cpy,.lnum',el).forEach(x=>x.remove());$$('.cpy,.lnum',n).forEach(x=>x.remove());
      el.appendChild(document.createTextNode('\n'+n.textContent));n.remove();
     }
    });
@@ -573,7 +597,7 @@ class EditorBase{
    const pre=document.createRange();pre.selectNodeContents(blk);pre.setEnd(r.endContainer,r.endOffset);
    const before=domInlineToMd(pre.cloneContents(),true),after=domInlineToMd(post.cloneContents(),true);
    if(!after.trim()&&(/\n$/.test(before)||!before.trim())){
-    $$('.cpy,br[data-ui]',blk).forEach(x=>x.remove());
+    $$('.cpy,.lnum,br[data-ui]',blk).forEach(x=>x.remove());
     const t=domInlineToMd(blk,true).replace(/\n+$/,'');blk.textContent=t;if(!t)blk.innerHTML='<br>';
     const p=document.createElement('p');p.innerHTML='<br>';blk.after(p);this.renderRich(blk.parentElement);caretStart(p);return true;
    }

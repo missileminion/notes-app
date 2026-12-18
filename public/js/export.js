@@ -83,10 +83,13 @@ async function noteExportHtmlBody(n,files){
 async function noteExportHtmlDoc(n,files,opt){
   opt=opt||{};
   const body=await noteExportHtmlBody(n,files);
-  const page=opt.paper?`@page{size:${opt.paper==='a4'?'A4':'letter'};margin:${opt.paper==='a4'?'18mm':'0.7in'}}`:'';
+  /* zero page margins stop the browser printing its own header and footer (title, address, page number, date);
+     the margins are put back as padding on the text, repeated on every page */
+  const pm=opt.paper==='a4'?'18mm':'0.7in';
+  const page=opt.paper?`@page{size:${opt.paper==='a4'?'A4':'letter'};margin:0}`:'';
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(n.title||'Untitled')+'</title>'
     +(opt.fonts?'<link rel="stylesheet" href="css/fonts.css">':'')
-    +'<style>'+EXP_CSS_BASE+(opt.fit?EXP_CSS_FIT:'')+page+(opt.paper?'.doc{max-width:none;padding:0}':'')+'</style></head><body><div class="doc">'+body+'</div></body></html>';
+    +'<style>'+EXP_CSS_BASE+(opt.fit?EXP_CSS_FIT:'')+page+(opt.paper?'.doc{max-width:none;margin:0;padding:'+pm+';box-decoration-break:clone;-webkit-box-decoration-break:clone}':'')+'</style></head><body><div class="doc">'+body+'</div></body></html>';
 }
 
 /* ---------- downloads, clipboard, print ---------- */
