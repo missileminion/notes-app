@@ -72,11 +72,16 @@ function matTokens(src){
 let hlTimer=null;
 function scheduleCodeHL(){clearTimeout(hlTimer);hlTimer=setTimeout(()=>{applyCodeHL();applyCodeLines()},90)}
 addEventListener('resize',()=>scheduleCodeHL());
+/* measure again whenever a code block changes size or first appears on screen, and once fonts have loaded
+   (a block measured before it was laid out would put every number at the top) */
+const lnumRO=window.ResizeObserver?new ResizeObserver(()=>scheduleCodeHL()):null;
+try{document.fonts&&document.fonts.addEventListener&&document.fonts.addEventListener('loadingdone',()=>scheduleCodeHL());document.fonts&&document.fonts.ready.then(()=>scheduleCodeHL())}catch(e){}
 /* small line numbers beside code blocks. Long lines wrap, so each number is placed where its line really starts.
    The numbers are drawn with CSS (data-n), so they are never part of the text, the caret position or a copy. */
 function applyCodeLines(){
   document.querySelectorAll('.napp .body pre').forEach(pre=>{
     let g=pre.querySelector(':scope>.lnum');
+    if(!pre._lnObs&&lnumRO){lnumRO.observe(pre);pre._lnObs=true}
     if(!g){g=document.createElement('span');g.className='lnum';g.dataset.ui='1';g.contentEditable='false';g.setAttribute('aria-hidden','true');pre.appendChild(g)}
     /* line breaks can be newline characters or <br> elements (typing Enter may add either) */
     const nodes=[],w=document.createTreeWalker(pre,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT,{acceptNode:n=>{const el=n.nodeType===1?n:n.parentElement;if(el&&el.closest('.cpy,.lnum'))return NodeFilter.FILTER_REJECT;return n.nodeType===3||(n.tagName==='BR'&&n.dataset.ui===undefined)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP}});
@@ -84,7 +89,8 @@ function applyCodeLines(){
     const loc=p=>{for(let k=nodes.length-1;k>=0;k--)if(p>=nodes[k][1])return [nodes[k][0],p-nodes[k][1]];return null};
     const starts=[0];for(let i=0;i<text.length;i++)if(text[i]==='\n')starts.push(i+1);
     if(starts.length>1&&starts[starts.length-1]===text.length&&!pre.querySelector('br[data-ui]'))starts.pop();
-    const box=pre.getBoundingClientRect(),lh=parseFloat(getComputedStyle(pre).lineHeight)||20,pt=parseFloat(getComputedStyle(pre).paddingTop)||0;
+    const box=pre.getBoundingClientRect();if(!box.height||!pre.getClientRects().length)return;
+    const lh=parseFloat(getComputedStyle(pre).lineHeight)||20,pt=parseFloat(getComputedStyle(pre).paddingTop)||0;
     let prev=null;const tops=starts.map(p=>{
       let y=null;
       if(p<text.length){const a=loc(p);if(a&&a[1]<a[0].data.length){const r=new Range();r.setStart(a[0],a[1]);r.setEnd(a[0],a[1]+1);const rs=r.getClientRects();if(rs.length)y=rs[0].top-box.top}}
