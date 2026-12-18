@@ -133,6 +133,10 @@
 .napp .sdot{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;flex:none}
 .napp .sdot i{width:8px;height:8px;border-radius:50%;background:var(--dot-ok);display:block}
 .napp .sdot[data-st=bad] i{background:var(--dot-bad)}
+.napp .sdot[data-st=wait] i{background:transparent;box-shadow:inset 0 0 0 2px var(--dot-ok);width:10px;height:10px}
+.napp .sdot[data-st=sync] i{animation:sdotPulse 1s ease-in-out infinite}
+@keyframes sdotPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.25;transform:scale(.7)}}
+@media (prefers-reduced-motion:reduce){.napp .sdot[data-st=sync] i{animation:none;opacity:.45}}
 .napp .sdot:hover{background:var(--hover)}
 .phone .sdot{width:40px;height:44px}
 .phone .rbtn .cn{display:none}

@@ -350,15 +350,16 @@ class SemApp extends EditorBase{
  } /* ---------- status: one small dot ---------- */
  updateStatus(){
   const d=this.dev,dot=this.r('sdot');if(!dot)return;
-  const bad=d.status==='offline';
-  dot.dataset.st=(bad||!d.gh)?'bad':'ok';
-  dot.title=!d.gh?'Not connected: tap to set up sync':d.status==='syncing'?'Syncing…':bad?'Not synced'+(d.error?': '+d.error:''):'Synced '+ago(d.last);
+  const bad=d.status==='offline',pend=!!d.gh&&hasDirty(d);d._pendShown=pend;
+  /* four states: synced (solid), changes waiting to upload (ring), syncing (pulsing), failed or not set up (red) */
+  dot.dataset.st=(bad||!d.gh)?'bad':d.status==='syncing'?'sync':pend?'wait':'ok';
+  dot.title=!d.gh?'Not connected: tap to set up sync':d.status==='syncing'?'Syncing…':bad?'Not synced'+(d.error?': '+d.error:''):pend?'Changes not uploaded yet':'Synced '+ago(d.last);
   dot.setAttribute('aria-label',dot.title+'. Tap to sync now');
   this.paintSyncLabel();
  }
  paintSyncLabel(){
   const lab=this.r('slab');if(!lab)return;const d=this.dev;
-  const txt=!d.gh?'Not connected':d.status==='syncing'?'Syncing…':d.status==='offline'?'Sync failed':d.last?'Synced '+ago(d.last):'Not synced yet';
+  const txt=!d.gh?'Not connected':d.status==='syncing'?'Syncing…':d.status==='offline'?'Sync failed':hasDirty(d)?'Not uploaded yet':d.last?'Synced '+ago(d.last):'Not synced yet';
   lab.textContent=txt;lab.dataset.st=(!d.gh||d.status==='offline')?'bad':'ok';
   if(!this._slt){this._slt=setInterval(()=>{if(this.root.isConnected)this.paintSyncLabel();else{clearInterval(this._slt);this._slt=0}},15000)}
  }

@@ -3,6 +3,10 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.4.4 (2026-12-17)
+
+- Sync dot on the phone and web now has four states: solid (synced), ring (changes not uploaded yet), pulsing (syncing), red (failed or not set up). The web label says "Not uploaded yet" when changes are waiting.
+
 ## 1.4.3 (2026-12-17)
 
 - Sync: a screen that fell behind a sync can no longer save its old content over newer text. The screen remembers which version it shows; saving only stores what was actually changed on that screen, merged into the newer version.

@@ -10,6 +10,8 @@ function scheduleAuto(dev){
   clearTimeout(dev.timer);
   dev.lastEdit=Date.now();
   dev.timer=setTimeout(()=>{if(dev.auto&&dev.gh)runSync(dev,false)},PUSH_AFTER);
+  /* the sync dot shows that a change is waiting to upload */
+  if(!dev._pendShown){dev._pendShown=true;bus.emit('status',dev)}
 }
 /* poll for changes on other devices; the Boox build checks rarely and never in the background */
 setInterval(()=>{const d=DEV.local;if(document.hidden)return;if(Date.now()-(d.lastEdit||0)<10000)return;if(d.auto&&d.gh&&d.status!=='syncing')runSync(d,false)},POLL_EVERY);
