@@ -104,7 +104,7 @@
 .web .title{font:600 36px/1.15 var(--ui);letter-spacing:-.022em;outline:none}
 .web .meta{display:flex;align-items:center;gap:10px;margin:12px 0 26px;font-size:12.5px;color:var(--mute)}
 .web .pill{display:inline-flex;align-items:center;gap:7px;height:24px;padding:0 10px;border-radius:999px;border:1px solid var(--line2);font:600 11px/1 var(--mono);color:var(--text2)}
-.web .body{outline:none;caret-color:var(--acc)}
+.web .body{outline:none;caret-color:var(--acc);font:400 17px/1.74 var(--ui);color:#d3d9e4}
 .web .body p,.web .body li{font:400 17px/1.74 var(--ui);color:#d3d9e4}
 .web .body h1{font:600 30px/1.2 var(--ui);letter-spacing:-.02em;margin:30px 0 8px}
 .web .body h2{font:600 22px/1.25 var(--ui);letter-spacing:-.01em;margin:28px 0 8px}

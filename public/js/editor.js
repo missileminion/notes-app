@@ -1053,6 +1053,17 @@ class EditorBase{
    if(this.onEnterKey({preventDefault:()=>e.preventDefault(),shiftKey:false})){e.preventDefault();this.saveNote();return}
    setTimeout(()=>{const el=this.curBlock(),p=el&&el.closest('p.task');if(p&&p.previousElementSibling&&p.previousElementSibling.classList.contains('task'))p.dataset.done='0';this.saveNote();this.updateListBar();this.placeGrip()},0);
   });
+  /* copy and cut: one line break between paragraphs (browsers put a blank line between every paragraph),
+     a real blank line only where the note has one; buttons, line numbers and comment chips are left out */
+  const copyOut=(e,cut)=>{const sel=getSelection();if(!sel.rangeCount||sel.isCollapsed)return;const r=sel.getRangeAt(0),b=this.body();
+    if(!b||!b.contains(r.commonAncestorContainer)||!e.clipboardData)return;
+    const d=document.createElement('div');d.appendChild(r.cloneContents());
+    d.querySelectorAll('[data-ui],.lnum,.cpy,.chip,.thr').forEach(x=>x.remove());
+    const pre=r.commonAncestorContainer.nodeType===1?r.commonAncestorContainer.closest('pre'):r.commonAncestorContainer.parentElement&&r.commonAncestorContainer.parentElement.closest('pre');
+    e.clipboardData.setData('text/plain',copyPlain(d,!!pre));e.clipboardData.setData('text/html',d.innerHTML);e.preventDefault();
+    if(cut&&b.isContentEditable)document.execCommand('delete')};
+  root.addEventListener('copy',e=>{if(e.target.closest&&e.target.closest('.body')||e.target.parentElement&&e.target.parentElement.closest('.body'))copyOut(e,false)});
+  root.addEventListener('cut',e=>{if(e.target.closest&&e.target.closest('.body')||e.target.parentElement&&e.target.parentElement.closest('.body'))copyOut(e,true)});
   root.addEventListener('paste',e=>{if(e.target.matches&&e.target.matches('.body,.body *')&&!e.target.matches('.r-rtext'))this.paste(e)});
   root.addEventListener('dragover',e=>{if([...(e.dataTransfer&&e.dataTransfer.types||[])].includes('Files'))e.preventDefault()});
   root.addEventListener('drop',e=>{
@@ -1079,4 +1090,18 @@ class EditorBase{
    const f=t.closest&&t.closest('figure.img');if(f){this.ensureImgTools(f)}
   });
  }
+}
+/* plain text of copied note content: each paragraph, heading or list item on its own line */
+function copyPlain(root,inPre){
+  const BLK=/^(P|DIV|LI|H[1-6]|BLOCKQUOTE|PRE|FIGURE|FIGCAPTION|TR|UL|OL|TABLE|SECTION)$/;let s='';
+  const nl=()=>{if(s&&!s.endsWith('\n'))s+='\n'};
+  const walk=(n,pre)=>{for(const c of n.childNodes){
+    if(c.nodeType===3){s+=c.nodeValue;continue}if(c.nodeType!==1)continue;
+    if(c.tagName==='BR'){s+='\n';continue}
+    if(c.dataset&&c.dataset.tex!=null){s+=c.classList.contains('mathb')?'$$'+c.dataset.tex+'$$':'$'+c.dataset.tex+'$';continue}
+    if(c.tagName==='TD'||c.tagName==='TH'){if(c.previousElementSibling)s+='\t';walk(c,pre);continue}
+    if(BLK.test(c.tagName)){nl();const L=s.length;walk(c,pre||c.tagName==='PRE');if(s.length===L&&c.tagName==='P')s+='\n';nl();continue}
+    walk(c,pre)}};
+  walk(root,inPre);
+  return s.split('\n').map(l=>/^[\s ]*$/.test(l)?'':l.replace(/ /g,' ')).join('\n').replace(/^\n+|\n+$/g,'');
 }

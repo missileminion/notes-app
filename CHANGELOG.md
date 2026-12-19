@@ -3,6 +3,11 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.4.9 (2026-12-19)
+
+- Text typed straight into a new note is the normal size from the first letter (it was small until you pressed Enter).
+- Copying from a note puts one line break between paragraphs instead of a blank line, keeps real blank lines, and leaves out the Copy button and code line numbers.
+
 ## 1.4.8 (2026-12-17)
 
 - Spell check is on in note text and titles on web, phone and Boox. It was switched off before. Code blocks, inline code and maths are not spell checked.
