@@ -3,6 +3,12 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.5.4 (Dec 22, 2026)
+- SVG images match the theme: an SVG drawn for a dark page is shown with light colours on a light page (and the other way round). Hues are kept; saturated colours are adjusted to stay readable. Your saved SVG code is never changed.
+- The Boox and exports (PDF and HTML) always use the light version.
+- The white backing behind SVGs is gone; it is no longer needed.
+- Mermaid diagrams already followed the theme and used light colours in exports; unchanged.
+
 ## 1.5.3 (Dec 22, 2026)
 - SVG images that draw their own background (for example a dark card with rounded corners) no longer get white corners. The white backing is only added to SVGs without a background, so black lines stay visible on the dark theme.
 

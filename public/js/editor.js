@@ -339,7 +339,7 @@ class EditorBase{
   const src=(el.dataset.src||'').trim();delete el.dataset.td;
   if(el.dataset.lang==='svg'){
    if(!src){el.innerHTML='<div class="dg-empty">Empty SVG image. Tap to paste SVG code.</div>';return}
-   const r=svgToImg(src);
+   const r=svgToImg(src,this.themeKey()==='dark'?'dark':'light');
    if(r.err){el.classList.add('err');el.innerHTML='<pre class="dg-src"></pre><div class="dg-err"></div>';el.querySelector('.dg-src').textContent=src;el.querySelector('.dg-err').textContent='SVG error: '+r.err;return}
    el.classList.remove('err');
    el.innerHTML='<div class="dg-in"><img class="svgimg" alt="" draggable="false"></div>';
@@ -1170,7 +1170,7 @@ function copyPlain(root,inPre){
 
 /* ---------- SVG code blocks: drawn as an <img>, so scripts and outside files never run or load ---------- */
 function isSvgCode(t){return /^\s*(<\?xml[\s\S]*?\?>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE[^>]*>\s*)?<svg[\s>][\s\S]*<\/svg>\s*$/i.test(t||'')}
-function svgToImg(src){
+function svgToImg(src,target){
   let x=String(src||'').trim();
   const open=x.match(/<svg\b[^>]*>/i);if(!open)return {err:'no <svg> tag found'};
   let tag=open[0];
@@ -1199,8 +1199,9 @@ function svgToImg(src){
     const rw=pc(first.getAttribute('width'))!=null?pc(first.getAttribute('width'))*W:parseFloat(first.getAttribute('width'))||0,rh=pc(first.getAttribute('height'))!=null?pc(first.getAttribute('height'))*H:parseFloat(first.getAttribute('height'))||0;
     const rx=parseFloat(first.getAttribute('x'))||0,ry=parseFloat(first.getAttribute('y'))||0;
     own=fill!=='none'&&fill!=='transparent'&&!/rgba\([^)]*,\s*0\s*\)/.test(fill)&&rw>=W*.9&&rh>=H*.9&&rx-ox<=W*.05&&ry-oy<=H*.05}}
+  const flipped=target?svgRecolor(root,target,own):false;
   const out=new XMLSerializer().serializeToString(root);
-  return {url:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(out),w:Math.round(w*100)/100,h:Math.round(h*100)/100,own};
+  return {flipped,url:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(out),w:Math.round(w*100)/100,h:Math.round(h*100)/100,own};
 }
 /* ---------- full-screen viewer: fit, zoom (wheel, pinch, buttons, double-tap), drag to pan ---------- */
 let VIEWER=null;
@@ -1213,7 +1214,7 @@ function openViewer(o,k){
   if(o.cap)ov.querySelector('.vw-cap').textContent=o.cap;
   let W=o.w||0,H=o.h||0;
   if(o.svg){item.innerHTML=o.svg;const s=item.querySelector('svg');s.removeAttribute('style');s.setAttribute('width','100%');s.setAttribute('height','100%');s.setAttribute('preserveAspectRatio','xMidYMid meet')}
-  else{const im=document.createElement('img');im.alt='';im.draggable=false;im.src=o.img;item.appendChild(im);if(!o.raster&&!o.own)item.classList.add('vw-light')}
+  else{const im=document.createElement('img');im.alt='';im.draggable=false;im.src=o.img;item.appendChild(im);}
   (document.querySelector('.napp')||document.body).appendChild(ov);
   const prevFocus=document.activeElement;
   let sc=1,x=0,y=0,fitS=1,atFit=true;
@@ -1257,4 +1258,63 @@ function openViewer(o,k){
   VIEWER={close,el:ov};
   ov.querySelector('.vw-x').focus({preventScroll:true});
   return VIEWER;
+}
+
+/* ---------- SVG colours that suit the theme: a picture drawn for a dark page gets its lightness flipped on a
+   light page (and the other way round). Hues stay; saturated colours are kept readable on the new background. ---------- */
+const COLOR_PROPS=['fill','stroke','stop-color','flood-color','lighting-color','color'];
+let _cctx=null;const _ccache=new Map();
+function parseColor(c){
+  c=String(c||'').trim();if(!c||/^(none|transparent|currentcolor|inherit|initial|unset)$/i.test(c)||/^url\(/i.test(c))return null;
+  if(_ccache.has(c))return _ccache.get(c);
+  if(!_cctx)_cctx=document.createElement('canvas').getContext('2d');
+  _cctx.fillStyle='#010203';_cctx.fillStyle=c;const v=_cctx.fillStyle;let out=null;
+  if(v!=='#010203'||/^#010203$/i.test(c)){
+    let m;if(m=v.match(/^#([0-9a-f]{6})$/i))out={r:parseInt(m[1].slice(0,2),16),g:parseInt(m[1].slice(2,4),16),b:parseInt(m[1].slice(4),16),a:1};
+    else if(m=v.match(/rgba?\(([^)]+)\)/))
+    {const q=m[1].split(',').map(Number);out={r:q[0],g:q[1],b:q[2],a:q.length>3?q[3]:1}}
+  }
+  _ccache.set(c,out);return out;
+}
+const lum=c=>(0.2126*c.r+0.7152*c.g+0.0722*c.b)/255;
+function flipColor(c,target){
+  const r=c.r/255,g=c.g/255,b=c.b/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),L=(mx+mn)/2,d=mx-mn;
+  let h=0,sa=0;if(d){sa=L>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?((g-b)/d+(g<b?6:0)):mx===g?(b-r)/d+2:(r-g)/d+4;h/=6}
+  let L2=1-L;if(sa>.35)L2=target==='light'?Math.min(L2,.42):Math.max(L2,.6);
+  const q=L2<.5?L2*(1+sa):L2+sa-L2*sa,p=2*L2-q,f=t=>{t=(t+1)%1;return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p};
+  const hx=v=>Math.round(v*255).toString(16).padStart(2,'0');
+  const rgb='#'+hx(f(h+1/3))+hx(f(h))+hx(f(h-1/3));
+  return c.a<1?'rgba('+parseInt(rgb.slice(1,3),16)+','+parseInt(rgb.slice(3,5),16)+','+parseInt(rgb.slice(5),16)+','+c.a+')':rgb;
+}
+const COLOR_TOKEN=/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)/gi;
+function svgRecolor(root,target,ownBg){
+  /* which page was it drawn for? its own background decides; without one, the average ink colour */
+  let bg=null;const first=root.querySelector('rect,path,circle,ellipse,polygon,polyline,line,text,image,use');
+  if(ownBg&&first&&first.localName==='rect')bg=parseColor(first.getAttribute('fill')||((first.getAttribute('style')||'').match(/fill\s*:\s*([^;]+)/i)||[])[1]);
+  if(!bg){const m=(root.getAttribute('style')||'').match(/background(?:-color)?\s*:\s*([^;]+)/i);if(m)bg=parseColor(m[1])}
+  let drawnDark;
+  if(bg)drawnDark=lum(bg)<.5;
+  else{
+    const ink=[];const hasStyle=!!root.querySelector('style');
+    root.querySelectorAll('*').forEach(el=>{COLOR_PROPS.forEach(a=>{const c=parseColor(el.getAttribute(a));if(c&&c.a>.15)ink.push(lum(c))});
+      const st=el.getAttribute('style');if(st)(st.match(COLOR_TOKEN)||[]).forEach(t=>{const c=parseColor(t);if(c&&c.a>.15)ink.push(lum(c))});
+      if(!hasStyle&&/^(path|circle|ellipse|polygon|rect|text|tspan)$/.test(el.localName)&&!el.getAttribute('fill')&&!/fill\s*:/.test(st||'')&&!(el.closest('[fill]')&&el.closest('[fill]')!==el))ink.push(0)});
+    root.querySelectorAll('style').forEach(x=>(x.textContent.match(COLOR_TOKEN)||[]).forEach(t=>{const c=parseColor(t);if(c&&c.a>.15)ink.push(lum(c))}));
+    if(!ink.length)return false;
+    drawnDark=ink.reduce((a,b)=>a+b,0)/ink.length>.55;
+  }
+  if(drawnDark===(target==='dark'))return false;
+  const fx=v=>{const c=parseColor(v);return c?flipColor(c,target):v};
+  const fxText=t=>t.replace(COLOR_TOKEN,m=>fx(m)).replace(/((?:fill|stroke|stop-color|flood-color|lighting-color|color)\s*:\s*)([a-z]+)\b/gi,(m,k,n)=>k+fx(n));
+  root.querySelectorAll('*').forEach(el=>{
+    COLOR_PROPS.forEach(a=>{const v=el.getAttribute(a);if(v)el.setAttribute(a,fx(v))});
+    const st=el.getAttribute('style');if(st)el.setAttribute('style',fxText(st));
+    if(el.localName==='style')el.textContent=fxText(el.textContent);
+  });
+  COLOR_PROPS.forEach(a=>{const v=root.getAttribute(a);if(v)root.setAttribute(a,fx(v))});
+  const rs=root.getAttribute('style');if(rs)root.setAttribute('style',fxText(rs));
+  /* unpainted shapes default to black ink: give them the flipped default */
+  if(!root.getAttribute('fill'))root.setAttribute('fill',fx('#000'));
+  if(!root.getAttribute('color'))root.setAttribute('color',fx('#000'));
+  return true;
 }

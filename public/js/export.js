@@ -67,7 +67,7 @@ async function noteExportHtmlBody(n,files){
   let k=0;
   for(const el of holder.querySelectorAll('.dgm')){
     const src=el.dataset.src||'';
-    if(el.dataset.lang==='svg'){const r=svgToImg(src);if(r.err){const pre=document.createElement('pre');pre.textContent=src;el.replaceChildren(pre)}else el.innerHTML='<img alt="" src="'+r.url+'" style="width:'+r.w+'px;max-width:100%;height:auto">';el.removeAttribute('data-src');el.removeAttribute('data-lang');continue}
+    if(el.dataset.lang==='svg'){const r=svgToImg(src,'light');if(r.err){const pre=document.createElement('pre');pre.textContent=src;el.replaceChildren(pre)}else el.innerHTML='<img alt="" src="'+r.url+'" style="width:'+r.w+'px;max-width:100%;height:auto">';el.removeAttribute('data-src');el.removeAttribute('data-lang');continue}
     try{
       window.mermaid.initialize({startOnLoad:false,theme:'default',securityLevel:'strict'});
       const r=await window.mermaid.render('exp'+Date.now()+'_'+(k++),src);el.innerHTML=r.svg;
