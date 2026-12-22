@@ -71,13 +71,15 @@
 .napp .math{cursor:pointer;border-radius:5px;padding:0 2px}
 .napp .mathb.empty-r::before{content:'Tap to write an equation';color:var(--mute);font:13px var(--ui)}
 .napp .katex{font-size:1.08em}.napp .mathb .katex{font-size:1.28em}
-.napp .dgm{display:block;margin:14px 0;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);cursor:pointer;position:relative;overflow:hidden;text-align:center}
-.napp .dgm:hover{border-color:var(--line2)}
+.napp .dgm{display:block;margin:14px 0;padding:0;border-radius:0;border:0;background:none;cursor:pointer;position:relative;overflow:visible;text-align:center}
+.napp .dgm:hover{outline:1px dashed var(--line2);outline-offset:6px;border-radius:2px}
 .napp .dgm .dg-in{display:block}.napp .dgm svg{display:block;margin:0 auto;max-width:100%;height:auto}
 .napp .dg-empty,.napp .dgm.loading{color:var(--mute);font:13px var(--ui);padding:20px}
 .napp .dg-err{color:var(--cm);font:12.5px var(--ui);margin-top:8px;text-align:left}
 .napp .dg-src{margin:0;white-space:pre-wrap;font:12px/1.5 var(--mono);color:var(--mute);text-align:left}
-.napp .dg-exp{position:absolute;right:10px;bottom:10px;height:28px;padding:0 11px;border-radius:999px;background:var(--pop);border:1px solid var(--line2);font:600 12px var(--ui);color:var(--text)}
+.napp .dg-exp{position:absolute;right:4px;top:4px;width:30px;height:30px;padding:0;border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--pop);border:1px solid var(--line2);color:var(--text2);opacity:0;transition:opacity .15s ease}
+.napp .dgm:hover .dg-exp,.napp .dg-exp:focus-visible{opacity:1}.napp .dg-exp:hover{color:var(--text)}
+.phone .dg-exp,.eink .dg-exp{opacity:.9}.eink .dg-exp{background:#fff;border:1px solid #000;border-radius:0;color:#000}
 .napp .dgm .nodeLabel,.napp .dgm .label{font-family:var(--ui)}
 /* rich editor sheet */
 .napp .richov{position:absolute;z-index:70;background:var(--pop);color:var(--text);font-family:var(--ui)}
@@ -202,7 +204,7 @@
 .eink .body pre{border:1px solid #000;border-radius:0;background:#fff;font:400 13.33px/20px var(--mono)}
 .eink .body figure.img img{filter:grayscale(1) contrast(1.05);max-height:520px;object-fit:contain;border-radius:0}
 .eink .body figure,.eink .body .tw,.eink .body .dgm,.eink .body .mathb{break-inside:avoid}
-.eink .dgm{border:1px solid #000;border-radius:0;background:#fff}
+.eink .dgm{border:0;border-radius:0;background:#fff}
 .eink .dgm svg{max-height:540px}
 .eink table.mdt th{border-bottom:2px solid #000}.eink table.mdt td{border-bottom:1px solid #999}
 .eink .ttools,.eink .itools,.eink .lbar{border:1px solid #000;border-radius:0;box-shadow:none}
@@ -219,3 +221,7 @@
 .eink .thr-c .ib{width:36px;height:36px}
 .eink .rep input{width:100%;height:40px;border:0;border-bottom:1px solid #999;font:16px var(--serif);background:transparent;margin-top:6px}
 .eink .msg{color:#000}
+/* list bar: part of the top toolbar on the web, docked above the bottom bar on phone and Boox (never over the text) */
+.web .lbar.lb-in{position:static;padding:0 0 0 6px;margin-left:4px;border:0;border-left:1px solid var(--line2);border-radius:0;background:none;box-shadow:none;height:24px}
+.napp .lbar.lb-dock{right:auto;top:auto;z-index:15;white-space:nowrap}
+.eink .lbar.lb-dock{background:#fff}

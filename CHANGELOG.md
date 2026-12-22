@@ -3,6 +3,13 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.5.0 (2026-12-21)
+
+- The list tools (indent, outdent, move, numbering style) no longer float over your text. On the web they are part of the top toolbar; on the phone and Boox they sit just above the bottom toolbar.
+- New Checklist button on web, phone and Boox. It turns a paragraph, heading or whole list into a checklist, and a checklist item back into a paragraph.
+- Diagrams sit flush with the text, with no box around them.
+- Open full size is now a small icon in the diagram's corner (shown on hover on the web), and no longer appears inside the diagram editor.
+
 ## 1.4.9 (2026-12-19)
 
 - Text typed straight into a new note is the normal size from the first letter (it was small until you pressed Enter).
