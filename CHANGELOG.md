@@ -3,6 +3,10 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.5.2 (Dec 21, 2026)
+- Phone: tapping a note no longer starts editing. Press the new pencil button at the top to edit; editing starts where you are reading. Checkboxes can still be ticked while reading.
+- Phone and Boox: the floating list bar is gone. While in a list or checklist, Indent and Outdent appear in the bottom bar (in place of superscript and subscript). The web keeps its list controls in the top toolbar.
+
 ## 1.5.1 (Dec 21, 2026)
 - Full-screen viewer for images, diagrams and SVG images: fits the screen, zoom with the buttons, mouse wheel, pinch or double-tap, drag to move around. Esc or the Android back button closes it.
 - Every image and diagram has a small full-screen button in its corner. Images also get "Full screen" in their tools. On the phone and Boox, tapping an image or diagram while reading opens it full screen.

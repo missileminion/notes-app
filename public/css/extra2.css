@@ -251,3 +251,12 @@
 .viewer.vw-eink .vw-b svg{width:22px;height:22px;stroke-width:2.4}
 .napp .body .dgm{width:fit-content;max-width:100%;margin-left:auto;margin-right:auto}
 .napp .body .dgm.err,.napp .body .dgm:has(.dg-empty){width:auto}
+
+/* phone: Edit button while reading; phone and Boox: indent/outdent live in the bottom bar while in a list */
+.phone .hd .editb{display:grid}
+.phone .scr[data-mode="edit"] .hd .editb{display:none}
+.napp .bar-edit .lstb{display:none}
+.napp [data-inlist="1"] .bar-edit .lstb{display:grid}
+.eink[data-inlist="1"] .bar-edit .lstb,.eink [data-inlist="1"] .bar-edit .lstb{display:flex}
+.napp [data-inlist="1"] .bar-edit [data-cmd="superscript"],.napp [data-inlist="1"] .bar-edit [data-cmd="subscript"]{display:none}
+.napp .bar-edit .lstb:disabled{opacity:.35}

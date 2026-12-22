@@ -70,10 +70,10 @@ class SemApp extends EditorBase{
 <div class="app">
 <nav class="rail r-rail" aria-label="Notebooks"></nav>
 <main class="main">
-<header class="hd"><button class="ib" data-a="back" aria-label="Back to pages">${ICON('cl','l')}</button><div class="t"><b class="r-crp"></b><span class="r-crc"></span></div><button class="ib hist" data-a="undo" aria-label="Undo" disabled>${UNDO_SVG}</button><button class="ib hist" data-a="redo" aria-label="Redo" disabled>${REDO_SVG}</button><button class="ib rbtn r-rbtn" data-a="review" aria-pressed="false" aria-label="Review comments">${ICON('cmt')}<span class="cn"></span></button><button class="sdot r-sdot" data-a="sync" data-st="synced" aria-label="Sync now"><i></i></button><button class="ib r-moreb" data-a="more" aria-label="More">${ICON('more')}</button></header>
+<header class="hd"><button class="ib" data-a="back" aria-label="Back to pages">${ICON('cl','l')}</button><div class="t"><b class="r-crp"></b><span class="r-crc"></span></div><button class="ib editb r-editb" data-a="edit" aria-label="Edit">${ICON('edit')}</button><button class="ib hist" data-a="undo" aria-label="Undo" disabled>${UNDO_SVG}</button><button class="ib hist" data-a="redo" aria-label="Redo" disabled>${REDO_SVG}</button><button class="ib rbtn r-rbtn" data-a="review" aria-pressed="false" aria-label="Review comments">${ICON('cmt')}<span class="cn"></span></button><button class="sdot r-sdot" data-a="sync" data-st="synced" aria-label="Sync now"><i></i></button><button class="ib r-moreb" data-a="more" aria-label="More">${ICON('more')}</button></header>
 <div class="scroll r-scroll"><article class="doc r-doc"><h1 class="title r-title" contenteditable="false" spellcheck="true" data-ph="Untitled note"></h1><div class="meta"><span class="pill r-pill"></span><span class="r-med"></span></div><div class="cfb r-cfb" hidden contenteditable="false"><span></span><button data-a="cf-dismiss">Dismiss</button></div><div class="body r-body" contenteditable="false" spellcheck="true" aria-label="Note text"></div></article><div class="empty r-empty" hidden><div class="r-emi"></div><b class="r-emt"></b><span>No pages yet. Open the page list and press <b>New</b>.</span></div></div>
 <div class="bar bar-rev" role="toolbar" aria-label="Review comments"><button class="ib r-rvp" data-a="rv-prev" aria-label="Previous comment">${ICON('cl')}</button><span class="rlab r-rvl">No comments</span><button class="ib r-rvn" data-a="rv-next" aria-label="Next comment">${ICON('cr')}</button><button class="ib r-rva" data-a="rv-all" aria-label="Expand all">${ICON('expand')}</button><span class="sp"></span><button class="txb done" data-a="rv-done">Done</button></div>
-<div class="bar bar-edit r-tl" role="toolbar" aria-label="Formatting"><button class="ib" data-cmd="bold" aria-label="Bold" aria-pressed="false">${ICON('bold','l')}</button><button class="ib" data-cmd="italic" aria-label="Italic" aria-pressed="false">${ICON('ital','l')}</button><button class="ib" data-cmd="strikeThrough" aria-label="Strikethrough" aria-pressed="false">${ICON('strike','l')}</button><button class="ib" data-cmd="superscript" aria-label="Superscript" aria-pressed="false">${SSX.sup}</button><button class="ib" data-cmd="subscript" aria-label="Subscript" aria-pressed="false">${SSX.sub}</button><button class="ib" data-cmd="task" aria-label="Checklist" aria-pressed="false">${ICON('task','l')}</button><button class="ib" data-cmd="highlight" aria-label="Highlight" aria-pressed="false" disabled>${ICON('hl','l')}</button><button class="ib c r-cbtn" data-a="comment" aria-label="Comment on selection" disabled>${ICON('cmt','l')}</button></div>
+<div class="bar bar-edit r-tl" role="toolbar" aria-label="Formatting"><button class="ib" data-cmd="bold" aria-label="Bold" aria-pressed="false">${ICON('bold','l')}</button><button class="ib" data-cmd="italic" aria-label="Italic" aria-pressed="false">${ICON('ital','l')}</button><button class="ib" data-cmd="strikeThrough" aria-label="Strikethrough" aria-pressed="false">${ICON('strike','l')}</button><button class="ib" data-cmd="superscript" aria-label="Superscript" aria-pressed="false">${SSX.sup}</button><button class="ib" data-cmd="subscript" aria-label="Subscript" aria-pressed="false">${SSX.sub}</button><button class="ib lstb" data-cmd="lout" aria-label="Outdent">${ICON('outdent','l')}</button><button class="ib lstb" data-cmd="lin" aria-label="Indent">${ICON('indent','l')}</button><button class="ib" data-cmd="task" aria-label="Checklist" aria-pressed="false">${ICON('task','l')}</button><button class="ib" data-cmd="highlight" aria-label="Highlight" aria-pressed="false" disabled>${ICON('hl','l')}</button><button class="ib c r-cbtn" data-a="comment" aria-label="Comment on selection" disabled>${ICON('cmt','l')}</button></div>
 <div class="bar bar-comp" role="dialog" aria-label="New comment"><div class="q">${ICON('cmt','s')}<span class="r-cq"></span><button class="ib" data-a="comp-cancel" aria-label="Cancel" style="width:34px;height:34px;margin:-6px -6px -6px 0">${ICON('x','s')}</button></div><div class="row"><textarea class="r-ctext" aria-label="Comment" placeholder="Write a comment…"></textarea><button class="send" data-a="comp-add" aria-label="Add comment">${ICON('send')}</button></div></div>
 </main>
 <div class="scrim" data-a="scrim"></div>
@@ -186,6 +186,16 @@ class SemApp extends EditorBase{
    const n=elOf(range&&range.startContainer);if(n)setTimeout(()=>n.scrollIntoView({behavior:'smooth',block:'center'}),380);
    this.onSel();
   },60);
+ }
+ editHere(){
+  if(this.mode()!=='read'||this.st.review)return;
+  const sc=this.r('scroll'),top=sc?sc.getBoundingClientRect().top:0;
+  const blk=[...this.body().children].find(c=>c.getBoundingClientRect().bottom>top+40&&!c.dataset.ui);
+  let rg=null;if(blk&&!/^(FIGURE|HR)$/.test(blk.tagName)&&!(blk.classList&&(blk.classList.contains('dgm')||blk.classList.contains('mathb')||blk.classList.contains('tw')))){rg=document.createRange();const w=document.createTreeWalker(blk,NodeFilter.SHOW_TEXT);const tn=w.nextNode();if(tn)rg.setStart(tn,0);else rg.setStart(blk,0);rg.collapse(true)}
+  const y=sc?sc.scrollTop:0;
+  this.setPages(false);this.hideSel();this.wrap.dataset.sel='0';
+  const b=this.body();b.contentEditable='true';this.titleEl().contentEditable='plaintext-only';this.setMode('edit');
+  setTimeout(()=>{try{b.focus({preventScroll:true})}catch(e){b.focus()}const s=getSelection();s.removeAllRanges();if(rg)s.addRange(rg);else caretStart(b.firstElementChild||b);if(sc)sc.scrollTop=y;this.onSel()},60);
  }
  enterEditKeepFocus(){
   if(!this.touchy||this.st.review||this.mode()!=='read')return;
@@ -500,7 +510,7 @@ class SemApp extends EditorBase{
   });
   this.r('scroll').addEventListener('scroll',()=>{if(this.touchy){this.fadeTop();if(this.wrap.dataset.sel==='1')this.positionSel()}else{this.closeMenus();if(this.st.comp)this.closeComposer()}});
   root.addEventListener('click',e=>{
-   if(!this.touchy)return;
+   if(!this.touchy||this.k==='phone')return;
    if(this.suppressClick&&Date.now()<this.suppressClick)return;
    const t=e.target;
    if(this.mode()!=='read'||this.st.review||this.st.pagesOpen)return;
@@ -574,6 +584,7 @@ class SemApp extends EditorBase{
    case 'comp-add':return this.addComment(this.r('ctext').value);
    case 'comp-cancel':return this.closeComposer();
    case 'sel-hl':return this.toggleHighlight();
+   case 'edit':return this.editHere();
    case 'undo':return this.histGo(-1);
    case 'redo':return this.histGo(1);
    case 'sel-copy':{try{document.execCommand('copy')}catch(err){}getSelection().removeAllRanges();this.wrap.dataset.sel='0';this.hideSel();return}
