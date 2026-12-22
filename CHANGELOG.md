@@ -3,6 +3,16 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.5.6
+
+- HTML pages: "Open HTML file" (web: the page icon next to New; Boox: Open HTML) adds a .html file to the notebook as its own page
+  - Shown seamlessly in the note area: no frame or border, full height, scrolls with the app, keeps its own styles and scripts
+  - Sealed off: the page runs in a sandbox with no access to the app, your notes, storage or your GitHub token; links open outside the app
+  - Edit code (or Edit on the phone) opens the HTML in a code view; Save or Ctrl+S keeps it, Esc or Back cancels
+  - Synced to GitHub as <Notebook>/<Title>.html, with the page's details in a comment at the top so the file still opens in a browser; a plain .html file added to the repository by hand becomes a page too
+  - Search finds the page's text; export and print use the page itself
+- Phone: tapping the text now hides the notebook side bar for a full-width note (1.5.5 hid the top bar and Android's bars instead); tap again, Back or the pages list brings it back
+
 ## 1.5.5 (Dec 22, 2026)
 - Phone: tap the text while reading to go full screen. The top bar slides away and Android's status and navigation bars hide (swipe from the edge to peek at them). Tap again, press Back, press Edit or open another page to leave full screen.
 - Phone: haptics, using Android's own feedback patterns (they follow the phone's touch-feedback setting):

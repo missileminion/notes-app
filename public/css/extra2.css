@@ -261,7 +261,25 @@
 .napp [data-inlist="1"] .bar-edit [data-cmd="superscript"],.napp [data-inlist="1"] .bar-edit [data-cmd="subscript"]{display:none}
 .napp .bar-edit .lstb:disabled{opacity:.35}
 
-/* phone: full-screen reading (tap the text) */
-.phone .scr .hd{transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .18s ease}
-.phone .scr[data-fs="1"] .hd{transform:translateY(-100%);opacity:0;pointer-events:none}
-.phone .scr[data-fs="1"] .scroll{-webkit-mask-image:none;mask-image:none}
+/* phone: full-width reading (tap the text hides the notebook side bar) */
+.phone .scr[data-fs="1"] .rail{transform:translateX(-100%);pointer-events:none}
+.phone .scr[data-fs="1"] .main{left:0}
+.phone .scr[data-fs="1"] .pages,.phone .scr[data-fs="1"] .scrim{visibility:hidden}
+
+/* HTML pages */
+.napp [data-kind="html"] .body{min-height:0}
+.napp .hp-bar{display:flex;align-items:center;gap:8px;margin:0 0 10px;font:500 12px var(--ui);color:var(--mute);user-select:none;-webkit-user-select:none}
+.napp .hp-bar .sp{flex:1}
+.napp .hp-tag{display:inline-flex;align-items:center;gap:6px}
+.napp .hp-tag svg,.napp .hp-b svg{width:14px;height:14px}
+.napp .hp-b{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line2);background:none;color:var(--text2);font:600 12px var(--ui)}
+.napp .hp-b:hover{background:var(--hover);color:var(--text)}
+.napp .hp-frame{display:block;width:100%;border:0;margin:0;padding:0;background:transparent;overflow:hidden}
+.napp [data-kind="html"] .tl-edit,.napp [data-kind="html"] .r-crumbs~.tbar{opacity:.35;pointer-events:none}
+.napp .hcode{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--bg)}
+.napp .hcode .sh{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line2)}
+.napp .hcode .sht{font:600 14px var(--ui);color:var(--text)}
+.napp .hcode .sp{flex:1}
+.napp .hcode textarea{flex:1;width:100%;box-sizing:border-box;border:0;outline:none;resize:none;padding:12px 14px;background:var(--bg);color:var(--text);font:13px/1.55 ui-monospace,Consolas,"Cascadia Mono",monospace;tab-size:2;white-space:pre;overflow:auto}
+.eink .hp-b{border:2px solid #000;border-radius:0;color:#000}
+.eink .hcode{background:#fff}.eink .hcode textarea{background:#fff;color:#000}

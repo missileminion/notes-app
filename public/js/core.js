@@ -263,8 +263,8 @@ function domInlineToMd(n,raw){
 }
 const plain=md=>String(md||'').replace(/<!--\/?c\w+-->/g,'').replace(/<\/?su[bp]>/g,'').replace(/[*_~=`$]/g,'');
 const blockText=b=>b.rows?b.rows.map(r=>r.c.map(plain).join(' ')).join(' '):plain(b.x||'')+' '+plain(b.cap||'');
-const noteText=n=>n.title+' '+n.blocks.map(blockText).join(' ');
-const notePreview=n=>{const b=n.blocks.find(b=>(b.x||b.rows)&&b.k!=='code'&&b.k!=='math'&&b.k!=='diagram');return b?(b.rows?'Table: '+plain(b.rows[0].c.join(', ')):plain(b.x)):'Empty note'};
+const noteText=n=>n.kind==='html'?n.title+' '+String(n.html||'').replace(/<(script|style)[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&[a-z#0-9]+;/gi,' '):n.title+' '+n.blocks.map(blockText).join(' ');
+const notePreview=n=>{if(n.kind==='html')return 'HTML page';const b=n.blocks.find(b=>(b.x||b.rows)&&b.k!=='code'&&b.k!=='math'&&b.k!=='diagram');return b?(b.rows?'Table: '+plain(b.rows[0].c.join(', ')):plain(b.x)):'Empty note'};
 const outlineOf=n=>n.blocks.filter(b=>/^h[1-3]$/.test(b.k)&&plain(b.x).trim()).map(b=>({id:b.id,lv:+b.k[1],t:plain(b.x)}));
 
 /* ============ semantic HTML <-> blocks (all three editors) ============ */

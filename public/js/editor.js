@@ -182,6 +182,9 @@ class EditorBase{
  renderNote(n){
   this.domNote=n.id;
   this.titleEl().textContent=n.title;
+  const was=this.wrap.dataset.kind==='html',isH=n.kind==='html';this.wrap.dataset.kind=isH?'html':'';
+  if(isH){this.body().contentEditable='false';this.renderHtmlPage(n);this._drawnId=n.id;this._drawnFile=noteToFile(n);this._drawnKey=noteKey(n);this._drawnDom=null;return}
+  if(was)this.body().contentEditable=(this.k==='web'||(this.mode&&this.mode()==='edit'))?'true':'false';
   this.body().innerHTML=blocksToHtml(n,this.S.files);
   this.decorate();this.renderRich();
   this.markDrawn(n);
@@ -224,6 +227,7 @@ class EditorBase{
  }
  saveNote(){
   const n=this.S.notes[this.domNote],body=this.body();if(!n||!body||this.r('doc').hidden)return;
+  if(n.kind==='html'){const t=this.titleEl().textContent.replace(/\n/g,' ');if(t!==n.title){n.title=t;this.touch(n);this.afterSave(n)}return}
   this.normalize(body);
   const blocks=htmlToBlocks(body),title=this.titleEl().textContent.replace(/\n/g,' ');
   const comments=n.comments.filter(c=>blocks.some(b=>(b.x||'').includes('<!--'+c.id+'-->')||(b.rows&&b.rows.some(r=>r.c.some(t=>t.includes('<!--'+c.id+'-->'))))));
@@ -283,6 +287,7 @@ class EditorBase{
  }
  histGo(d){
   haptic('tick');
+  {const hn=this.note();if(hn&&hn.kind==='html')return false}
   const n=this.note();if(!n||n.id!==this.domNote)return false;
   this._typingIn=false;this.saveNote();
   const h=this._hist;if(!h||h.id!==n.id)return false;
@@ -391,6 +396,54 @@ class EditorBase{
   if(el.querySelector(':scope>.dg-exp')||!el.closest('.body'))return;
   const b=document.createElement('button');b.className='dg-exp';b.dataset.ui='1';b.type='button';b.contentEditable='false';
   b.setAttribute('aria-label','Full screen');b.title='Full screen';b.innerHTML=ICON('full','s');el.appendChild(b);
+ }
+ /* ---------- HTML pages: shown seamlessly, but sealed off from the app ----------
+    The page runs in a sandboxed frame with no access to the app's storage, notes or GitHub token.
+    A small script added to the page reports its height so the frame grows with it and scrolls with the note. */
+ renderHtmlPage(n){
+  const b=this.body();b.innerHTML='';
+  const bar=document.createElement('div');bar.className='hp-bar';bar.dataset.ui='1';bar.contentEditable='false';
+  bar.innerHTML='<span class="hp-tag">'+ICON('doc','s')+'HTML page</span><span class="sp"></span><button type="button" class="hp-b" data-hp="code">'+ICON('code','s')+'<span>Edit code</span></button>';
+  const f=document.createElement('iframe');f.className='hp-frame';f.title=n.title||'HTML page';
+  f.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals');
+  f.setAttribute('referrerpolicy','no-referrer');f.setAttribute('scrolling','no');
+  const tok=uid('hp');f.dataset.tok=tok;f.style.height='120px';
+  f.srcdoc=htmlFrameDoc(n.html||'',tok,this.themeKey());
+  b.appendChild(bar);b.appendChild(f);
+  bar.addEventListener('mousedown',e=>e.preventDefault());
+  bar.addEventListener('click',e=>{const x=e.target.closest('[data-hp]');if(x&&x.dataset.hp==='code')this.openHtmlCode()});
+ }
+ openHtmlCode(){
+  const n=this.note();if(!n||n.kind!=='html')return;
+  if(this.hcode)this.hcode.remove();
+  const ov=document.createElement('div');ov.className='hcode';ov.dataset.ui='1';
+  ov.innerHTML='<div class="sh"><span class="sht">HTML code</span><span class="sp"></span><button type="button" class="btn" data-hc="cancel">Cancel</button><button type="button" class="btn soft" data-hc="save">Save</button></div><textarea spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="HTML code"></textarea>';
+  const t=ov.querySelector('textarea');t.value=n.html||'';
+  this.wrap.appendChild(ov);this.hcode=ov;haptic('click');
+  const close=save=>{
+   if(save&&t.value!==(n.html||'')){n.html=t.value.replace(/\s+$/,'')+'\n';if(!n.title||n.title==='Untitled page'){const tt=htmlTitle(n.html);if(tt)n.title=tt}this.touch(n);this.renderNote(n);this.afterSave(n);haptic('confirm')}
+   ov.remove();this.hcode=null;
+  };
+  ov.addEventListener('click',e=>{const x=e.target.closest('[data-hc]');if(x)close(x.dataset.hc==='save')});
+  t.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close(false)}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();close(true)}else if(e.key==='Tab'){e.preventDefault();document.execCommand('insertText',false,'  ')}});
+  setTimeout(()=>{try{t.focus({preventScroll:true})}catch(e){}t.setSelectionRange(0,0);t.scrollTop=0},40);
+ }
+ closeHtmlCode(){if(this.hcode){this.hcode.remove();this.hcode=null;return true}return false}
+ /* Open HTML file: pick a .html file, it becomes a page in this notebook */
+ openHtmlFile(){
+  const nbId=this.st.nb;if(!nbId)return;
+  const inp=document.createElement('input');inp.type='file';inp.accept='.html,.htm,text/html';inp.style.display='none';document.body.appendChild(inp);
+  inp.addEventListener('change',async()=>{
+   const f=inp.files&&inp.files[0];inp.remove();if(!f)return;
+   let text='';try{text=await f.text()}catch(e){return}
+   if(this.saveNote)this.saveNote();
+   const id=uid('n'),ns=this.notesOf(nbId).filter(x=>x.ord!=null);
+   this.S.notes[id]={id,nb:nbId,kind:'html',title:htmlTitle(text,f.name)||'Untitled page',html:text.replace(/\s+$/,'')+'\n',blocks:[],comments:[],rev:0,mod:Date.now(),dirty:true,ord:ns.length?Math.min(...ns.map(x=>x.ord))-1:undefined};
+   scheduleAuto(this.dev);haptic('confirm');
+   if(this.k==='eink')this.go('note',nbId,id);
+   else{this.st.note=id;this.st.q='';this.renderPages();this.loadNote();if(this.touchy)this.setPages(false)}
+  });
+  inp.click();
  }
  /* full-screen viewer for an image, diagram or SVG */
  viewFull(el){
@@ -1322,3 +1375,22 @@ function svgRecolor(root,target,ownBg){
   if(!root.getAttribute('color'))root.setAttribute('color',fx('#000'));
   return true;
 }
+
+/* the page as the sandboxed frame gets it: a theme hint (pages with their own colours keep them),
+   links opening outside the app, and a height report so the frame fits the page */
+function htmlFrameDoc(html,tok,theme){
+  const dark=theme==='dark';
+  const head='<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html{color-scheme:'+(dark?'dark':'light')+'}html,body{background:transparent}body{margin:0}</style>';
+  const tail='<script>(function(){var T='+JSON.stringify(tok)+',last=0,n=0,t0=Date.now();function h(){var d=document.documentElement,b=document.body;return Math.ceil(Math.max(d.scrollHeight,b?b.scrollHeight:0,b?b.getBoundingClientRect().bottom:0))}function s(){var v=h();if(Math.abs(v-last)<2)return;if(v>last){n++;if(n>40&&Date.now()-t0<4000)return}last=v;parent.postMessage({hp:T,h:v},"*")}addEventListener("load",function(){s();setTimeout(s,300);setTimeout(s,1200)});document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[href]");if(a&&(a.getAttribute("href")||"").charAt(0)!=="#")a.target="_blank"},true);try{new ResizeObserver(s).observe(document.documentElement);if(document.body)new ResizeObserver(s).observe(document.body)}catch(e){}s()})();<\/script>';
+  let x=String(html||'');
+  if(/<head[^>]*>/i.test(x))x=x.replace(/<head[^>]*>/i,m=>m+head);
+  else if(/<html[^>]*>/i.test(x))x=x.replace(/<html[^>]*>/i,m=>m+'<head>'+head+'</head>');
+  else x=head+x;
+  if(/<\/body>/i.test(x))x=x.replace(/<\/body>(?![\s\S]*<\/body>)/i,tail+'</body>');else x+=tail;
+  return x;
+}
+window.addEventListener('message',e=>{
+  const d=e.data;if(!d||typeof d.hp!=='string'||typeof d.h!=='number')return;
+  const f=[...document.querySelectorAll('iframe.hp-frame')].find(x=>x.dataset.tok===d.hp&&x.contentWindow===e.source);if(!f)return;
+  f.style.height=Math.max(40,Math.min(d.h,60000))+'px';
+});

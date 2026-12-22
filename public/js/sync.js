@@ -1,6 +1,7 @@
 'use strict';
 /* Local device, plain-markdown files, text merge and GitHub sync.
-   Repo layout:  <Notebook>/_notebook.json   <Notebook>/<Title>.md   attachments/<hash>.<ext>
+   Repo layout:  <Notebook>/_notebook.json   <Notebook>/<Title>.md   <Notebook>/<Title>.html   attachments/<hash>.<ext>
+   An HTML page keeps the same details (id, ord…) in a comment at the top, so the file still opens in a browser.
    A note file is: front matter (id, ord, pin, state), "# Title", the markdown body, and an invisible comments block. */
 const SETTINGS_KEY='notes.settings';
 const loadSettings=()=>{try{return JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')}catch(e){return {}}};
@@ -14,7 +15,7 @@ const DEV={local:mkDevice('local','This device')};
 
 /* ============ files <-> notes ============ */
 function fmParse(t){
-  const m=t.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/),fm={};let body=t;
+  const m=t.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/)||t.match(/^<!--notes-app\r?\n([\s\S]*?)\r?\n-->\r?\n?/),fm={};let body=t;
   if(m){m[1].split(/\r?\n/).forEach(l=>{const k=l.match(/^([A-Za-z_]+):\s*(.*)$/);if(k)fm[k[1]]=k[2].trim()});body=t.slice(m[0].length)}
   return {fm,body};
 }
@@ -26,17 +27,25 @@ function splitFile(t){
 }
 function joinFile(fm,body,comments){
   const keys=Object.keys(fm).filter(k=>fm[k]!==undefined&&fm[k]!==''&&fm[k]!==null);
-  let s=keys.length?'---\n'+keys.map(k=>k+': '+fm[k]).join('\n')+'\n---\n':'';
+  const html=fm.kind==='html';
+  let s=keys.length?(html?'<!--notes-app\n':'---\n')+keys.map(k=>k+': '+(html?String(fm[k]).replace(/[\r\n]+/g,' ').replace(/--+>?/g,'-'):fm[k])).join('\n')+(html?'\n-->\n':'\n---\n'):'';
   s+=body.replace(/\s+$/,'')+'\n';
   if(comments&&comments.length)s+='\n<!--notes-app:comments '+JSON.stringify(comments).replace(/-->/g,'--\\u003e')+' -->\n';
   return s;
 }
+const isHtmlNote=n=>!!n&&n.kind==='html';
 function noteToFile(n){
+  if(isHtmlNote(n)){const fm={id:n.id,kind:'html',title:n.title||undefined};if(n.mod)fm.mod=Math.round(n.mod);if(n.ord!=null)fm.ord=n.ord;if(n.pin)fm.pin='true';if(n.state)fm.state=n.state;return joinFile(fm,n.html||'',[])}
   const fm={id:n.id};if(n.mod)fm.mod=Math.round(n.mod);if(n.ord!=null)fm.ord=n.ord;if(n.pin)fm.pin='true';if(n.state)fm.state=n.state;
   return joinFile(fm,noteMd(n),n.comments);
 }
-function fileToNote(t,nbId){
+const htmlTitle=(h,path)=>{const m=String(h||'').match(/<title[^>]*>([\s\S]*?)<\/title>/i);const t=m?m[1].replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim():'';return t||(path?path.split('/').pop().replace(/\.html?$/i,''):'')};
+function fileToNote(t,nbId,path){
   const {fm,body,comments}=splitFile(t),lines=body.split('\n');let title='';
+  if(fm.kind==='html'||(path&&/\.html?$/i.test(path))){
+    return {id:fm.id||uid('n'),nb:nbId,kind:'html',title:fm.title||htmlTitle(body,path)||'Untitled page',html:body,blocks:[],comments:[],rev:0,mod:fm.mod?+fm.mod:Date.now(),
+      ord:fm.ord!==undefined&&fm.ord!==''?+fm.ord:undefined,pin:fm.pin==='true'?1:0,state:fm.state||undefined};
+  }
   const idx=lines.findIndex(l=>l.trim()!=='');
   if(idx>=0&&/^# /.test(lines[idx])){title=lines[idx].slice(2).trim();lines.splice(idx,1)}
   const blocks=mdToBlocks(lines.join('\n'));
@@ -58,8 +67,8 @@ function layoutPaths(S){
   });
   const usedF=new Set();
   Object.values(S.notes).filter(n=>!n.gone&&dir[n.nb]!==undefined).sort((a,b)=>String(a.id).localeCompare(String(b.id))).forEach(n=>{
-    const name=sane(n.title)||'Untitled note';let p=dir[n.nb]+'/'+name+'.md',k=2;
-    while(usedF.has(p.toLowerCase()))p=dir[n.nb]+'/'+name+' ('+(k++)+').md';
+    const name=sane(n.title)||'Untitled note',ext=isHtmlNote(n)?'.html':'.md';let p=dir[n.nb]+'/'+name+ext,k=2;
+    while(usedF.has(p.toLowerCase()))p=dir[n.nb]+'/'+name+' ('+(k++)+')'+ext;
     usedF.add(p.toLowerCase());note[n.id]=p;
   });
   return {dir,note};
@@ -170,7 +179,7 @@ class GH{
 /* ============ sync ============ */
 const ATT_EXT={'image/png':'png','image/jpeg':'jpg'};
 const isNbPath=p=>/^[^/.][^/]*\/_notebook\.json$/.test(p);
-const isNotePath=p=>/^[^/.][^/]*\/[^/]+\.md$/i.test(p)&&!p.startsWith('attachments/');
+const isNotePath=p=>/^[^/.][^/]*\/[^/]+\.(md|html?)$/i.test(p)&&!p.startsWith('attachments/');
 const isAttPath=p=>/^attachments\/[^/]+$/.test(p);
 const hasDirty=dev=>Object.values(dev.store.notes).some(n=>n.dirty)||!!dev.store.nbsDirty||Object.keys(dev.store.files).some(h=>!dev.store.base.paths['attachments/'+h+'.'+(ATT_EXT[dev.store.files[h].mime]||'png')]);
 function nbChanged(dev){const S=dev.store,B=S.base;return Object.values(S.nbs).some(nb=>nb.gone?!!B.nbs[nb.id]:nbToFile(nb)!==B.nbs[nb.id])}
@@ -219,7 +228,7 @@ async function githubSync(dev){
     const seen=new Set();
     for(const p of Object.keys(remNote)){
       const r=remNote[p],nbId=dirNb[r.dir];let rn;
-      try{rn=fileToNote(r.text,nbId)}catch(e){continue}
+      try{rn=fileToNote(r.text,nbId,p)}catch(e){continue}
       seen.add(rn.id);
       const L=S.notes[rn.id],base=B.notes[rn.id];
       const remoteChanged=base===undefined||r.text!==base;
@@ -231,7 +240,7 @@ async function githubSync(dev){
         if(words(lt)&&!words(r.text))await recoverSave({id:L.id,title:L.title||'Untitled note',text:lt,why:'Its text here before another device emptied it'});
         S.notes[rn.id]=Object.assign(rn,{dirty:false});res.pulled++;res.touched.push(rn.id);continue}
       const localText=noteToFile(L),preferLocal=(L.mod||0)>=(rn.mod||0);
-      const m=mergeFile(base||r.text,localText,r.text,'other device',preferLocal),mn=fileToNote(m.text,nbId);
+      const m=mergeFile(base||r.text,localText,r.text,'other device',preferLocal),mn=fileToNote(m.text,nbId,p);
       if(m.conflicts)await recoverSave({id:rn.id,title:(preferLocal?rn.title:L.title)||'Untitled note',text:preferLocal?r.text:localText,why:'Same words edited on two devices; this is the version that was not kept'});
       mn.mod=Math.max(mn.mod,L.mod||0);S.notes[rn.id]=Object.assign(mn,{dirty:m.text!==r.text});
       res.merged++;res.conflicts+=m.conflicts;res.touched.push(rn.id);

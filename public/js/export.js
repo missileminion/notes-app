@@ -6,6 +6,7 @@ const extSafe=s=>sane(s)||'Untitled';
 
 /* ---------- markdown with comments ---------- */
 function noteExportMd(n,imgPrefix){
+  if(n.kind==='html')return n.html||'';
   const cm=n.comments||[],used=[];
   let md=noteMd(n);
   md=md.replace(/<!--(c\w+)-->([\s\S]*?)<!--\/\1-->/g,(m,id,t)=>{
@@ -44,6 +45,7 @@ pre{white-space:pre-wrap;word-break:break-word;overflow:visible}
 h1,h2,h3{break-after:avoid}figure,pre,tr,.mathb,.dgm,blockquote{break-inside:avoid}p{orphans:3;widows:3}`;
 
 async function noteExportHtmlBody(n,files){
+  if(n.kind==='html')return '<p>(HTML page: export it as a file to keep its layout.)</p>';
   const holder=document.createElement('div');
   holder.innerHTML=blocksToHtml({blocks:n.blocks},files);
   const cm=n.comments||[],used=[];
@@ -82,6 +84,7 @@ async function noteExportHtmlBody(n,files){
   return html;
 }
 async function noteExportHtmlDoc(n,files,opt){
+  if(n.kind==='html')return n.html||'';
   opt=opt||{};
   const body=await noteExportHtmlBody(n,files);
   /* zero page margins stop the browser printing its own header and footer (title, address, page number, date);
@@ -99,6 +102,13 @@ function expDownload(name,blob){
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
 }
 async function expPrint(n,paper,fit){
+  if(n.kind==='html'){
+    const fr=document.createElement('iframe');fr.setAttribute('sandbox','allow-scripts allow-modals');
+    fr.style.cssText='position:fixed;right:0;bottom:0;width:800px;height:600px;border:0;visibility:hidden';
+    const go='<script>addEventListener("load",function(){setTimeout(function(){print()},400)})<\/script>';
+    fr.srcdoc=/<\/body>/i.test(n.html||'')?n.html.replace(/<\/body>(?![\s\S]*<\/body>)/i,go+'</body>'):(n.html||'')+go;
+    document.body.appendChild(fr);setTimeout(()=>fr.remove(),120000);return;
+  }
   const files=DEV.local.store.files;
   const doc=await noteExportHtmlDoc(n,files,{paper,fit,fonts:true});
   const fr=document.createElement('iframe');

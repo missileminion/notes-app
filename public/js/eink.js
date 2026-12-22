@@ -54,7 +54,7 @@ class EinkApp extends EditorBase{
   const hasPager=!st.symFor&&!st.rich;
   const bars=`<div class="bars">
    <div class="bar bar-lib">${pager}<button class="btn pill" data-a="new-nb">${ICON('plus','s')} New notebook</button></div>
-   <div class="bar bar-nb">${pager}<button class="btn pill" data-a="new-note">${ICON('plus','s')} New note</button></div>
+   <div class="bar bar-nb">${pager}<button class="btn pill" data-a="open-html">${ICON('doc','s')} Open HTML</button><button class="btn pill" data-a="new-note">${ICON('plus','s')} New note</button></div>
    <div class="bar bar-list">${pager}<span></span></div>
    <div class="bar bar-read">${pager}<button class="btn r-rbtn" data-a="review" aria-pressed="${st.review}">Comments<em class="cn r-cn"></em></button></div>
    <div class="bar bar-rev">${pager}<button class="ib r-rva" data-a="rv-all" aria-label="Expand all">${ICON('expand')}</button><button class="btn pill" data-a="rv-done">Done</button></div>
@@ -297,6 +297,7 @@ class EinkApp extends EditorBase{
     case 'back':return this.back();
     case 'new-nb':return this.newNb();
     case 'new-note':return this.newNote();
+    case 'open-html':return this.openHtmlFile();
     case 'nb-edit':st.symFor=st.nb;st.symGroup=0;this.render();return;
     case 'set-sym':return this.setSym(id);
     case 'sym-done':return this.symDone();

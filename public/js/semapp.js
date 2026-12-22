@@ -114,7 +114,7 @@ class SemApp extends EditorBase{
  }
  renderPages(){
   const st=this.st,nb=this.S.nbs[st.nb];if(!nb)return;
-  let h=`<div class="phd"><h2>${this.shp(nb,13)}<span class="nbn">${esc(nb.name)}</span></h2><span class="sp"></span><button class="ib sm" data-a="nb-edit" aria-label="Notebook settings" data-tip="Notebook settings">${ICON('more')}</button><button class="btn soft" data-a="new">${ICON('plus','s')}New</button></div>`;
+  let h=`<div class="phd"><h2>${this.shp(nb,13)}<span class="nbn">${esc(nb.name)}</span></h2><span class="sp"></span><button class="ib sm" data-a="nb-edit" aria-label="Notebook settings" data-tip="Notebook settings">${ICON('more')}</button><button class="ib sm" data-a="open-html" aria-label="Open HTML file" data-tip="Open HTML file">${ICON('doc')}</button><button class="btn soft" data-a="new">${ICON('plus','s')}New</button></div>`;
   h+=`<label class="flt">${ICON('search','s')}<input class="r-q" placeholder="Search or jump to…" value="${escA(st.q)}" spellcheck="false" autocomplete="off">${this.k==='web'?'<kbd class="r-qk"'+(st.q?' hidden':'')+'>Ctrl K</kbd>':''}<button type="button" class="qclr r-qclr" data-a="qclr" aria-label="Clear search"${st.q?'':' hidden'}>${ICON('x','s')}</button></label>`;
   h+=`<div class="r-plist">${this.pageList()}</div>`;
   this.r('pagesIn').innerHTML=h;
@@ -129,6 +129,7 @@ class SemApp extends EditorBase{
   return h;
  }
  setPages(open){
+  if(open&&this.wrap.dataset.fs==='1'&&this.setFs)this.setFs(false,true);
   this.st.pagesOpen=open;this.wrap.dataset.pages=open?'open':'closed';
   const t=this.root.querySelector('.tab.on');if(t)t.setAttribute('aria-expanded',open);
  }
@@ -178,6 +179,7 @@ class SemApp extends EditorBase{
  placeCaretEnd(){caretEnd(this.body())}
  enterEdit(range){
   if(!this.touchy||this.st.review||this.mode()!=='read')return;
+  {const hn=this.note();if(hn&&hn.kind==='html'){this.openHtmlCode();return}}
   this.setPages(false);this.hideSel();this.wrap.dataset.sel='0';
   const b=this.body(),t=this.titleEl();b.contentEditable='true';t.contentEditable='plaintext-only';this.setMode('edit');
   setTimeout(()=>{
@@ -191,10 +193,10 @@ class SemApp extends EditorBase{
  setFs(on,quiet){
   on=!!on;if((this.wrap.dataset.fs==='1')===on)return;
   this.wrap.dataset.fs=on?'1':'0';if(!quiet)haptic('tick');
-  const n=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.NotesNative;if(n)n.immersive({on}).catch(()=>{});
  }
  editHere(){
   if(this.mode()!=='read'||this.st.review)return;
+  {const hn=this.note();if(hn&&hn.kind==='html'){this.openHtmlCode();return}}
   const sc=this.r('scroll'),top=sc?sc.getBoundingClientRect().top:0;
   const blk=[...this.body().children].find(c=>c.getBoundingClientRect().bottom>top+40&&!c.dataset.ui);
   let rg=null;if(blk&&!/^(FIGURE|HR)$/.test(blk.tagName)&&!(blk.classList&&(blk.classList.contains('dgm')||blk.classList.contains('mathb')||blk.classList.contains('tw')))){rg=document.createRange();const w=document.createTreeWalker(blk,NodeFilter.SHOW_TEXT);const tn=w.nextNode();if(tn)rg.setStart(tn,0);else rg.setStart(blk,0);rg.collapse(true)}
@@ -205,6 +207,7 @@ class SemApp extends EditorBase{
  }
  enterEditKeepFocus(){
   if(!this.touchy||this.st.review||this.mode()!=='read')return;
+  {const hn=this.note();if(hn&&hn.kind==='html')return}
   this.setPages(false);this.body().contentEditable='true';this.titleEl().contentEditable='plaintext-only';this.setMode('edit');
  }
  exitEdit(){
@@ -578,6 +581,7 @@ class SemApp extends EditorBase{
    case 'qclr':{st.q='';const q=this.r('q');if(q){q.value='';q.focus()}this.r('plist').innerHTML=this.pageList();this.r('qclr').hidden=true;const qk=this.r('qk');if(qk)qk.hidden=false;return}
    case 'goto':return this.openNote(id,a.dataset.b);
    case 'new':return this.newNote();
+   case 'open-html':this.closeMenus&&this.closeMenus();return this.openHtmlFile();
    case 'new-nb':return this.newNb();
    case 'nb-edit':return this.openSym(st.nb);
    case 'set-sym':return this.setSym(id);
