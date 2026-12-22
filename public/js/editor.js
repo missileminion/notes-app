@@ -130,6 +130,8 @@ class EditorBase{
  note(){return this.st.note?this.S.notes[this.st.note]:null}
  touch(n){n.mod=Date.now();n.dirty=true;this.dev.dirtyAt=Date.now();scheduleAuto(this.dev)}
  touchMeta(n){n.dirty=true;this.dev.dirtyAt=Date.now();scheduleAuto(this.dev)}
+ /* pinned notes stay at the top of their notebook; the pin is saved in the note file, so it syncs */
+ togglePin(id){const n=this.S.notes[id];if(!n)return;if(this.saveNote&&id===this.domNote)this.saveNote();n.pin=n.pin?0:1;this.touchMeta(n);haptic(n.pin?'confirm':'tick');if(this.renderPages)this.renderPages();if(this.k==='eink')this.render()}
  body(){return this.r('body')}
  titleEl(){return this.r('title')}
  mode(){return this.wrap.dataset.mode||'read'}

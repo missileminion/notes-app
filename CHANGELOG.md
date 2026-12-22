@@ -3,6 +3,11 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.5.8
+
+- Pin notes: "Pin to top" in each page's ⋮ menu (web and phone), the note's ⋮ menu (web), More (phone) and More (Boox). Pinned notes sit under "Pinned" at the top of their notebook; on the Boox they're marked "Pinned". The pin is saved in the note file, so it syncs. Unpin puts the note back.
+- Web pages list: the notebook name shows in full again. New is now a compact + button, and Open HTML file moved to the settings menu (bottom left).
+
 ## 1.5.7
 
 - HTML pages are only the page: no title, date, "HTML page" bar or toolbar, and the page fills the whole note area edge to edge (pages that fill the window and scroll inside themselves now show at full size instead of a thin strip)

@@ -4,7 +4,7 @@ const STYLES=[['p','Paragraph','Ctrl Alt 0','font-weight:400'],['h1','Heading 1'
 const INS_ITEMS=[['table','Table'],['image','Image…'],['code','Code block'],['math','Math block (LaTeX)'],['diagram','Diagram (Mermaid)'],['quote','Quote'],['hr','Divider']];
 const SSX={sup:'<span class="ssx" aria-hidden="true">x<sup>2</sup></span>',sub:'<span class="ssx" aria-hidden="true">x<sub>2</sub></span>'};
 const insMenuHtml=()=>INS_ITEMS.map(i=>`<button class="mi" role="menuitem" data-ins="${i[0]}">${i[1]}</button>`).join('');
-const gearMenuHtml=(phone)=>`<button class="mi" role="menuitem" data-a="settings"><span class="pv">Sync and device settings…</span></button><button class="mi" role="menuitem" data-a="export"><span class="pv">Export…</span></button><div class="lbl" style="padding:10px 10px 4px">Appearance</div>
+const gearMenuHtml=(phone)=>`<button class="mi" role="menuitem" data-a="settings"><span class="pv">Sync and device settings…</span></button><button class="mi" role="menuitem" data-a="export"><span class="pv">Export…</span></button>${phone?'':'<button class="mi r-npin2" role="menuitem" data-a="note-pin"><span class="pv">Pin to top</span></button><button class="mi" role="menuitem" data-a="open-html"><span class="pv">Open HTML file as a page…</span></button>'}<div class="lbl" style="padding:10px 10px 4px">Appearance</div>
 <button class="mi" role="menuitemradio" aria-checked="false" data-theme="system"><span class="pv">System</span></button>
 <button class="mi" role="menuitemradio" aria-checked="false" data-theme="light"><span class="pv">Light</span></button>
 <button class="mi" role="menuitemradio" aria-checked="false" data-theme="dark"><span class="pv">${phone?'Dark (AMOLED)':'Dark'}</span></button>
@@ -61,7 +61,7 @@ class SemApp extends EditorBase{
 <div class="menu r-stym" role="menu" aria-label="Text style">${STYLES.map(s=>`<button class="mi" role="menuitemradio" aria-checked="false" data-blk="${s[0]}"><span class="pv" style="${s[3]}">${s[1]}</span>${s[2]?'<kbd>'+s[2]+'</kbd>':''}</button>`).join('')}</div>
 <div class="menu r-insm" role="menu" aria-label="Insert">${insMenuHtml()}</div>
 <div class="menu gearm r-gearm" role="menu" aria-label="Settings">${gearMenuHtml(false)}</div>
-<div class="menu notem r-notem" role="menu" aria-label="Note"><button class="mi hp-only" role="menuitem" data-a="html-code">Edit HTML code</button><button class="mi" role="menuitem" data-a="export">Export this note…</button><button class="mi" role="menuitem" data-a="note-arch">Archive this note</button><button class="mi danger" role="menuitem" data-a="note-trash">Move to trash</button></div>
+<div class="menu notem r-notem" role="menu" aria-label="Note"><button class="mi hp-only" role="menuitem" data-a="html-code">Edit HTML code</button><button class="mi r-npin" role="menuitem" data-a="note-pin">Pin to top</button><button class="mi" role="menuitem" data-a="export">Export this note…</button><button class="mi" role="menuitem" data-a="note-arch">Archive this note</button><button class="mi danger" role="menuitem" data-a="note-trash">Move to trash</button></div>
 <div class="comp r-comp" role="dialog" aria-label="New comment"><div class="q r-cq"></div><textarea class="r-ctext" aria-label="Comment" placeholder="Write a comment…"></textarea><div class="row"><span style="font-size:11.5px;color:var(--mute)"><kbd>Enter</kbd> to send</span><span class="sp"></span><button class="txb" data-a="comp-cancel">Cancel</button><button class="pr" data-a="comp-add">Comment</button></div></div>
 </main>
 <div class="scrim2" data-a="sym-done" hidden></div><div class="symov r-symov" hidden></div><div class="scrim2 r-vscrim" data-a="vault-close" hidden></div><div class="vault r-vault" hidden></div>
@@ -81,7 +81,7 @@ class SemApp extends EditorBase{
 </div>
 <div class="selbar r-selbar" role="toolbar" aria-label="Selection"><button class="tx hlb" data-a="sel-hl" aria-pressed="false">${ICON('hl','s')}Highlight</button><button class="go" data-a="comment">${ICON('cmt','s')}Comment</button><button class="tx" data-a="sel-copy">Copy</button></div>
 <div class="menu gearm r-gearm" role="menu" aria-label="Settings">${gearMenuHtml(true)}</div>
-<div class="menu morem r-morem" role="menu" aria-label="More"><div class="lbl" style="padding:6px 10px 4px">Insert</div>${insMenuHtml()}<button class="mi" role="menuitem" data-a="open-html"><span class="pv">Open HTML file as a page…</span></button><div class="lbl" style="padding:10px 10px 4px">This note</div><button class="mi" role="menuitem" data-a="export">Export this note…</button><button class="mi" role="menuitem" data-a="note-arch">Archive this note</button><button class="mi danger" role="menuitem" data-a="note-trash">Move to trash</button></div>
+<div class="menu morem r-morem" role="menu" aria-label="More"><div class="lbl" style="padding:6px 10px 4px">Insert</div>${insMenuHtml()}<button class="mi r-npin2" role="menuitem" data-a="note-pin"><span class="pv">Pin to top</span></button><button class="mi" role="menuitem" data-a="open-html"><span class="pv">Open HTML file as a page…</span></button><div class="lbl" style="padding:10px 10px 4px">This note</div><button class="mi r-npin" role="menuitem" data-a="note-pin">Pin to top</button><button class="mi" role="menuitem" data-a="export">Export this note…</button><button class="mi" role="menuitem" data-a="note-arch">Archive this note</button><button class="mi danger" role="menuitem" data-a="note-trash">Move to trash</button></div>
 <div class="scrim2" data-a="sym-done" hidden></div><div class="symov r-symov" hidden></div><div class="scrim2 r-vscrim" data-a="vault-close" hidden></div><div class="vault r-vault" hidden></div>
 
 </div>`}
@@ -114,7 +114,7 @@ class SemApp extends EditorBase{
  }
  renderPages(){
   const st=this.st,nb=this.S.nbs[st.nb];if(!nb)return;
-  let h=`<div class="phd"><h2>${this.shp(nb,13)}<span class="nbn">${esc(nb.name)}</span></h2><span class="sp"></span><button class="ib sm" data-a="nb-edit" aria-label="Notebook settings" data-tip="Notebook settings">${ICON('more')}</button><button class="ib sm" data-a="open-html" aria-label="Open HTML file" data-tip="Open HTML file">${ICON('doc')}</button><button class="btn soft" data-a="new">${ICON('plus','s')}New</button></div>`;
+  let h=`<div class="phd"><h2>${this.shp(nb,13)}<span class="nbn">${esc(nb.name)}</span></h2><span class="sp"></span><button class="ib sm" data-a="nb-edit" aria-label="Notebook settings" data-tip="Notebook settings">${ICON('more')}</button><button class="btn soft newb" data-a="new" aria-label="New page" data-tip="New page">${ICON('plus','s')}<span class="nl">New</span></button></div>`;
   h+=`<label class="flt">${ICON('search','s')}<input class="r-q" placeholder="Search or jump to…" value="${escA(st.q)}" spellcheck="false" autocomplete="off">${this.k==='web'?'<kbd class="r-qk"'+(st.q?' hidden':'')+'>Ctrl K</kbd>':''}<button type="button" class="qclr r-qclr" data-a="qclr" aria-label="Clear search"${st.q?'':' hidden'}>${ICON('x','s')}</button></label>`;
   h+=`<div class="r-plist">${this.pageList()}</div>`;
   this.r('pagesIn').innerHTML=h;
@@ -347,7 +347,8 @@ class SemApp extends EditorBase{
  }
  openRowMenu(id,btn){
   let m=this.r('rowm');if(!m){m=document.createElement('div');m.className='menu r-rowm';m.setAttribute('role','menu');this.wrap.appendChild(m)}
-  m.innerHTML=`<button class="mi" role="menuitem" data-a="row-arch" data-id="${id}">Archive</button><button class="mi danger" role="menuitem" data-a="row-trash" data-id="${id}">Move to trash</button>`;
+  const pn=this.S.notes[id]&&this.S.notes[id].pin;
+  m.innerHTML=`<button class="mi" role="menuitem" data-a="row-pin" data-id="${id}">${pn?'Unpin':'Pin to top'}</button><button class="mi" role="menuitem" data-a="row-arch" data-id="${id}">Archive</button><button class="mi danger" role="menuitem" data-a="row-trash" data-id="${id}">Move to trash</button>`;
   this.toggleMenu(m,btn,'row');
  }
  openVault(){
@@ -571,9 +572,11 @@ class SemApp extends EditorBase{
    case 'purge':return this.arm(a,'Tap again to delete forever',()=>this.purge(a.dataset.k,id));
    case 'empty-trash':return this.arm(a,'Tap again: delete everything in Trash',()=>this.emptyTrash());
    case 'rowmenu':e.stopPropagation();e.preventDefault();return this.openRowMenu(id,a);
+   case 'row-pin':this.closeMenus();return this.togglePin(id);
+   case 'note-pin':this.closeMenus();return this.togglePin(st.note);
    case 'row-arch':return this.noteAct(id,'archived');
    case 'row-trash':return this.noteAct(id,'trashed');
-   case 'notemenu':{const m=this.r('notem'),was=m.classList.contains('open');this.closeMenus();if(!was)this.toggleMenu(m,a,'left');return}
+   case 'notemenu':{const m=this.r('notem'),was=m.classList.contains('open');{const pi=m.querySelector('.r-npin'),cn=this.note();if(pi)pi.textContent=cn&&cn.pin?'Unpin':'Pin to top'}this.closeMenus();if(!was)this.toggleMenu(m,a,'left');return}
    case 'note-arch':return this.noteAct(st.note,'archived');
    case 'note-trash':return this.noteAct(st.note,'trashed');
    case 'nb-arch':return this.nbAct('archived');
@@ -589,7 +592,7 @@ class SemApp extends EditorBase{
    case 'set-sym':return this.setSym(id);
    case 'sym-done':return this.symDone();
    case 'gear':{const m=this.r('gearm'),was=m.classList.contains('open');this.closeMenus();if(!was){if(this.k==='web'){m.style.left='78px';m.style.top='auto';m.style.bottom='12px';m.classList.add('open')}else{m.style.left='64px';m.style.right='auto';m.style.top='auto';m.style.bottom='16px';m.classList.add('open')}this.fitMenu(m)}return}
-   case 'more':{const m=this.r('morem'),was=m.classList.contains('open');this.closeMenus();if(!was){m.style.left='auto';m.style.right='12px';m.style.top='64px';m.style.bottom='auto';m.classList.add('open');this.fitMenu(m)}return}
+   case 'more':{const m=this.r('morem'),was=m.classList.contains('open');{const pi=m.querySelector('.r-npin2 .pv'),cn=this.note();if(pi)pi.textContent=cn&&cn.pin?'Unpin this note':'Pin this note to top'}this.closeMenus();if(!was){m.style.left='auto';m.style.right='12px';m.style.top='64px';m.style.bottom='auto';m.classList.add('open');this.fitMenu(m)}return}
    case 'sty':return this.toggleMenu(this.r('stym'),a);
    case 'ins':return this.toggleMenu(this.r('insm'),a);
    case 'crumb':{this.st.q='';this.closeMenus();const sc=this.r('plist');if(this.k==='web'){this.renderPages();if(sc)sc.scrollTop=0;const on=this.root.querySelector('.rail .on,.rail [aria-current]');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest'})}else this.setPages(true);return}

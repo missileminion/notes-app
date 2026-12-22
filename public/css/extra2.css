@@ -302,4 +302,8 @@
 /* phone and web pages list: a long notebook name shortens instead of running under the buttons */
 .web .phd h2,.phone .phd h2{flex:0 1 auto;overflow:hidden}
 .web .phd .nbn,.phone .phd .nbn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.phone .phd [data-a="open-html"]{display:none}
+/* web pages list: New is a compact + so the notebook name has room */
+.web .phd .newb{width:32px;height:32px;padding:0;justify-content:center;flex:none}
+.web .phd .newb .nl{display:none}
+.web .phd .newb svg{margin:0}
+.web .phd,.phone .phd{gap:6px}
