@@ -343,7 +343,7 @@ class EditorBase{
    if(r.err){el.classList.add('err');el.innerHTML='<pre class="dg-src"></pre><div class="dg-err"></div>';el.querySelector('.dg-src').textContent=src;el.querySelector('.dg-err').textContent='SVG error: '+r.err;return}
    el.classList.remove('err');
    el.innerHTML='<div class="dg-in"><img class="svgimg" alt="" draggable="false"></div>';
-   const im=el.querySelector('img');im.src=r.url;im.dataset.w=r.w;im.dataset.h=r.h;im.style.width=r.w+'px';
+   const im=el.querySelector('img');im.src=r.url;im.dataset.w=r.w;im.dataset.h=r.h;im.classList.toggle('own-bg',!!r.own);im.style.width=r.w+'px';
    el.dataset.nat=r.w;this.checkDiagramScale(el);return;
   }
   if(!src){el.innerHTML='<div class="dg-empty">Empty diagram. Tap to write Mermaid.</div>';return}
@@ -393,7 +393,7 @@ class EditorBase{
  viewFull(el){
   if(!el)return;
   if(el.tagName==='FIGURE'){const im=el.querySelector('img');if(!im||!im.src)return;const fc=el.querySelector('figcaption');openViewer({img:im.src,w:im.naturalWidth,h:im.naturalHeight,raster:true,cap:fc?fc.textContent.trim():''},this.k);return}
-  const im=el.querySelector('.dg-in>img');if(im){openViewer({img:im.src,w:+im.dataset.w,h:+im.dataset.h},this.k);return}
+  const im=el.querySelector('.dg-in>img');if(im){openViewer({img:im.src,w:+im.dataset.w,h:+im.dataset.h,own:im.classList.contains('own-bg')},this.k);return}
   const sv=el.querySelector('.dg-in>svg');if(!sv)return;
   const vb=(sv.getAttribute('viewBox')||'').split(/[\s,]+/).map(Number);let w=vb[2],h=vb[3];
   if(!(w>0&&h>0)){const r=sv.getBoundingClientRect();w=r.width;h=r.height}
@@ -1191,8 +1191,16 @@ function svgToImg(src){
   else if(!h)h=vw&&vh?w*vh/vw:w;
   if(!vw&&w&&h)root.setAttribute('viewBox','0 0 '+w+' '+h);
   root.setAttribute('width',w);root.setAttribute('height',h);
+  /* does it paint its own background? (a first shape that fills the picture, or a background style) */
+  let own=/background(-color)?\s*:\s*(?!none|transparent)/i.test(root.getAttribute('style')||'');
+  if(!own){const first=root.querySelector('rect,path,circle,ellipse,polygon,polyline,line,text,image,use');
+   if(first&&first.localName==='rect'){const fill=(first.getAttribute('fill')||(first.getAttribute('style')||'').match(/fill\s*:\s*([^;]+)/i)?.[1]||'black').trim().toLowerCase();
+    const ox=vw?vb[0]:0,oy=vh?vb[1]:0,W=vw||w,H=vh||h,pc=v=>/%$/.test(v||'')?parseFloat(v)/100:null;
+    const rw=pc(first.getAttribute('width'))!=null?pc(first.getAttribute('width'))*W:parseFloat(first.getAttribute('width'))||0,rh=pc(first.getAttribute('height'))!=null?pc(first.getAttribute('height'))*H:parseFloat(first.getAttribute('height'))||0;
+    const rx=parseFloat(first.getAttribute('x'))||0,ry=parseFloat(first.getAttribute('y'))||0;
+    own=fill!=='none'&&fill!=='transparent'&&!/rgba\([^)]*,\s*0\s*\)/.test(fill)&&rw>=W*.9&&rh>=H*.9&&rx-ox<=W*.05&&ry-oy<=H*.05}}
   const out=new XMLSerializer().serializeToString(root);
-  return {url:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(out),w:Math.round(w*100)/100,h:Math.round(h*100)/100};
+  return {url:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(out),w:Math.round(w*100)/100,h:Math.round(h*100)/100,own};
 }
 /* ---------- full-screen viewer: fit, zoom (wheel, pinch, buttons, double-tap), drag to pan ---------- */
 let VIEWER=null;
@@ -1205,7 +1213,7 @@ function openViewer(o,k){
   if(o.cap)ov.querySelector('.vw-cap').textContent=o.cap;
   let W=o.w||0,H=o.h||0;
   if(o.svg){item.innerHTML=o.svg;const s=item.querySelector('svg');s.removeAttribute('style');s.setAttribute('width','100%');s.setAttribute('height','100%');s.setAttribute('preserveAspectRatio','xMidYMid meet')}
-  else{const im=document.createElement('img');im.alt='';im.draggable=false;im.src=o.img;item.appendChild(im);if(!o.raster)item.classList.add('vw-light')}
+  else{const im=document.createElement('img');im.alt='';im.draggable=false;im.src=o.img;item.appendChild(im);if(!o.raster&&!o.own)item.classList.add('vw-light')}
   (document.querySelector('.napp')||document.body).appendChild(ov);
   const prevFocus=document.activeElement;
   let sc=1,x=0,y=0,fitS=1,atFit=true;

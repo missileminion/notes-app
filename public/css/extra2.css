@@ -228,6 +228,7 @@
 
 /* full-screen viewer for images, diagrams and SVG images */
 .napp .dgm[data-lang="svg"] .dg-in img{display:block;margin:0 auto;max-width:100%;height:auto;background:#fff}
+.napp .dgm[data-lang="svg"] .dg-in img.own-bg{background:none}
 .napp figure.img:hover .dg-exp,.napp figure.img .dg-exp:focus-visible{opacity:1}
 .napp figure.img.sel .dg-exp,.napp figure.img:focus-within .dg-exp{display:none}
 .viewer{position:fixed;inset:0;z-index:2000;background:#0b0d11;color:#e6eaf2;font-family:var(--ui)}

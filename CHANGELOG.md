@@ -3,6 +3,9 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.5.3 (Dec 22, 2026)
+- SVG images that draw their own background (for example a dark card with rounded corners) no longer get white corners. The white backing is only added to SVGs without a background, so black lines stay visible on the dark theme.
+
 ## 1.5.2 (Dec 21, 2026)
 - Phone: tapping a note no longer starts editing. Press the new pencil button at the top to edit; editing starts where you are reading. Checkboxes can still be ticked while reading.
 - Phone and Boox: the floating list bar is gone. While in a list or checklist, Indent and Outdent appear in the bottom bar (in place of superscript and subscript). The web keeps its list controls in the top toolbar.
