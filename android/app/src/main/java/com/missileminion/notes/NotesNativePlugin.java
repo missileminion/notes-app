@@ -1,5 +1,7 @@
 package com.missileminion.notes;
 
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
@@ -57,5 +59,18 @@ public class NotesNativePlugin extends Plugin {
             }
             call.resolve();
         });
+    }
+
+    /* open a link in the phone's own browser (or the app that handles it) */
+    @PluginMethod
+    public void openUrl(PluginCall call) {
+        String url = call.getString("url", "");
+        if (url == null || !(url.startsWith("http://") || url.startsWith("https://") || url.startsWith("mailto:") || url.startsWith("tel:"))) { call.reject("Not a link"); return; }
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) { call.reject("No app can open this link"); }
     }
 }

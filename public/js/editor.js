@@ -402,16 +402,20 @@ class EditorBase{
     A small script added to the page reports its height so the frame grows with it and scrolls with the note. */
  renderHtmlPage(n){
   const b=this.body();b.innerHTML='';
-  const bar=document.createElement('div');bar.className='hp-bar';bar.dataset.ui='1';bar.contentEditable='false';
-  bar.innerHTML='<span class="hp-tag">'+ICON('doc','s')+'HTML page</span><span class="sp"></span><button type="button" class="hp-b" data-hp="code">'+ICON('code','s')+'<span>Edit code</span></button>';
   const f=document.createElement('iframe');f.className='hp-frame';f.title=n.title||'HTML page';
   f.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals');
   f.setAttribute('referrerpolicy','no-referrer');f.setAttribute('scrolling','no');
-  const tok=uid('hp');f.dataset.tok=tok;f.style.height='120px';
+  const tok=uid('hp');f.dataset.tok=tok;f.dataset.h='0';
   f.srcdoc=htmlFrameDoc(n.html||'',tok,this.themeKey());
-  b.appendChild(bar);b.appendChild(f);
-  bar.addEventListener('mousedown',e=>e.preventDefault());
-  bar.addEventListener('click',e=>{const x=e.target.closest('[data-hp]');if(x&&x.dataset.hp==='code')this.openHtmlCode()});
+  b.appendChild(f);this.fitHtmlFrame();setTimeout(()=>this.fitHtmlFrame(),450);
+  if(!this._hpRO&&window.ResizeObserver){const sc=this.r('scroll')||this.r('frame');if(sc){this._hpRO=new ResizeObserver(()=>this.fitHtmlFrame());this._hpRO.observe(sc)}}
+ }
+ /* the page always fills the visible note area; a page longer than that makes the frame taller and the note scrolls */
+ fitHtmlFrame(){
+  const f=this.body()&&this.body().querySelector('iframe.hp-frame');if(!f)return;
+  const sc=this.r('scroll')||this.r('frame'),d=this.r('doc');if(!sc||!d)return;
+  const cs=getComputedStyle(d),min=Math.max(200,sc.clientHeight-parseFloat(cs.paddingTop||0)-parseFloat(cs.paddingBottom||0));
+  f.style.height=Math.max(min,+f.dataset.h||0)+'px';
  }
  openHtmlCode(){
   const n=this.note();if(!n||n.kind!=='html')return;
@@ -421,7 +425,7 @@ class EditorBase{
   const t=ov.querySelector('textarea');t.value=n.html||'';
   this.wrap.appendChild(ov);this.hcode=ov;haptic('click');
   const close=save=>{
-   if(save&&t.value!==(n.html||'')){n.html=t.value.replace(/\s+$/,'')+'\n';if(!n.title||n.title==='Untitled page'){const tt=htmlTitle(n.html);if(tt)n.title=tt}this.touch(n);this.renderNote(n);this.afterSave(n);haptic('confirm')}
+   if(save&&t.value!==(n.html||'')){n.html=t.value.replace(/\s+$/,'')+'\n';{const tt=htmlTitle(n.html);if(tt)n.title=tt}this.touch(n);this.renderNote(n);this.afterSave(n);haptic('confirm')}
    ov.remove();this.hcode=null;
   };
   ov.addEventListener('click',e=>{const x=e.target.closest('[data-hc]');if(x)close(x.dataset.hc==='save')});
@@ -1190,6 +1194,13 @@ class EditorBase{
   root.addEventListener('click',e=>{
    if(this.suppressClick&&Date.now()<this.suppressClick)return;
    const t=e.target;
+   /* links: open while reading; on the web a click opens it too, unless you're selecting text or hold Alt to place the cursor */
+   const lk=t.closest('.body a[href]');
+   if(lk){
+    e.preventDefault();
+    const editing=this.k==='web'?(e.altKey||!getSelection().isCollapsed):this.mode()==='edit';
+    if(!editing&&linkOk(lk.getAttribute('href'))){openLink(lk.getAttribute('href'));haptic('tap');return}
+   }
    const cpy=t.closest('.cpy');if(cpy){e.preventDefault();const pre=cpy.closest('pre'),txt=domInlineToMd(pre,true).replace(/\n+$/,'');const done=()=>{const sp=cpy.querySelector('span');sp.textContent='Copied';setTimeout(()=>sp.textContent='Copy',1200)};try{navigator.clipboard.writeText(txt).then(done,done)}catch(err){done()}return}
    const ex=t.closest('.dg-exp');if(ex){e.preventDefault();this.viewFull(ex.closest('.dgm,figure.img'));return}
    const vw=t.closest('.dgm,figure.img');if(vw&&this.touchy&&this.mode()==='read'&&vw.closest('.body')&&!t.closest('figcaption')){e.preventDefault();this.viewFull(vw);return}
@@ -1381,7 +1392,7 @@ function svgRecolor(root,target,ownBg){
 function htmlFrameDoc(html,tok,theme){
   const dark=theme==='dark';
   const head='<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html{color-scheme:'+(dark?'dark':'light')+'}html,body{background:transparent}body{margin:0}</style>';
-  const tail='<script>(function(){var T='+JSON.stringify(tok)+',last=0,n=0,t0=Date.now();function h(){var d=document.documentElement,b=document.body;return Math.ceil(Math.max(d.scrollHeight,b?b.scrollHeight:0,b?b.getBoundingClientRect().bottom:0))}function s(){var v=h();if(Math.abs(v-last)<2)return;if(v>last){n++;if(n>40&&Date.now()-t0<4000)return}last=v;parent.postMessage({hp:T,h:v},"*")}addEventListener("load",function(){s();setTimeout(s,300);setTimeout(s,1200)});document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[href]");if(a&&(a.getAttribute("href")||"").charAt(0)!=="#")a.target="_blank"},true);try{new ResizeObserver(s).observe(document.documentElement);if(document.body)new ResizeObserver(s).observe(document.body)}catch(e){}s()})();<\/script>';
+  const tail='<script>(function(){var T='+JSON.stringify(tok)+',last=0,n=0,t0=Date.now();function h(){var d=document.documentElement,b=document.body;return Math.ceil(Math.max(d.scrollHeight,b?b.scrollHeight:0,b?b.getBoundingClientRect().bottom:0))}function s(){var v=h();if(v<=innerHeight+1)return;if(Math.abs(v-last)<2)return;if(v>last){n++;if(n>40&&Date.now()-t0<4000)return}last=v;parent.postMessage({hp:T,h:v},"*")}addEventListener("load",function(){s();setTimeout(s,300);setTimeout(s,1200)});document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[href]");if(a&&(a.getAttribute("href")||"").charAt(0)!=="#")a.target="_blank"},true);try{new ResizeObserver(s).observe(document.documentElement);if(document.body)new ResizeObserver(s).observe(document.body)}catch(e){}s()})();<\/script>';
   let x=String(html||'');
   if(/<head[^>]*>/i.test(x))x=x.replace(/<head[^>]*>/i,m=>m+head);
   else if(/<html[^>]*>/i.test(x))x=x.replace(/<html[^>]*>/i,m=>m+'<head>'+head+'</head>');
@@ -1392,5 +1403,5 @@ function htmlFrameDoc(html,tok,theme){
 window.addEventListener('message',e=>{
   const d=e.data;if(!d||typeof d.hp!=='string'||typeof d.h!=='number')return;
   const f=[...document.querySelectorAll('iframe.hp-frame')].find(x=>x.dataset.tok===d.hp&&x.contentWindow===e.source);if(!f)return;
-  f.style.height=Math.max(40,Math.min(d.h,60000))+'px';
+  f.dataset.h=String(Math.min(d.h,60000));if(typeof APP!=='undefined'&&APP&&APP.fitHtmlFrame)APP.fitHtmlFrame();
 });

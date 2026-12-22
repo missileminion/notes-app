@@ -38,7 +38,7 @@ class EinkApp extends EditorBase{
   }else if(st.view==='nb'&&nb){left=`<button class="back" data-a="back">${ICON('back','l')}<span>Library</span></button>`;
    body=`<div class="nbh"><span class="cs">${symSvg(nb.sym,30)}</span><div><h1>${esc(nb.name)}</h1><div class="meta">${this.notesOf(nb.id).length} notes</div></div><button class="ib" data-a="nb-edit" aria-label="Notebook settings"><span>Edit</span>${ICON('pen','s')}</button></div><div class="lstv"><div class="lst rows" data-rh="72">${this.notesOf(nb.id).map(x=>this.row(x)).join('')}</div></div>`;
   }else if(st.view==='more'){left=`<button class="back" data-a="back">${ICON('back','l')}<span>Note</span></button>`;
-   body=`<div class="nbh"><div><h1>More</h1><div class="meta">Insert into this note, or jump around it</div></div></div><div class="lstv"><div class="lst rows" data-rh="72">${INS_ITEMS.map(i=>this.plainRow(i[1],'',`data-a="ins" data-ins="${i[0]}"`)).join('')}${this.plainRow('Index','Headings in this note','data-a="idx-view"')}${this.plainRow('Archive this note','Hide it, never delete','data-a="note-arch"')}${this.plainRow('Move to trash','Stays in Trash until you delete it','data-a="note-trash"')}</div></div>`;
+   body=`<div class="nbh"><div><h1>More</h1><div class="meta">Insert into this note, or jump around it</div></div></div><div class="lstv"><div class="lst rows" data-rh="72">${n&&n.kind==='html'?this.plainRow('Edit HTML code','Change the page itself','data-a="html-code"'):INS_ITEMS.map(i=>this.plainRow(i[1],'',`data-a="ins" data-ins="${i[0]}"`)).join('')+this.plainRow('Index','Headings in this note','data-a="idx-view"')}${this.plainRow('Archive this note','Hide it, never delete','data-a="note-arch"')}${this.plainRow('Move to trash','Stays in Trash until you delete it','data-a="note-trash"')}</div></div>`;
   }else if(st.view==='vault'){left=`<button class="back" data-a="back">${ICON('back','l')}<span>Library</span></button>`;
    const tab=st.vtab||'archived',A=this.vaultList('archived'),T=this.vaultList('trashed'),list=tab==='trashed'?T:A;
    const vrow=i=>`<div class="nrow vrow"><span class="tt"><b>${esc(i.t)}</b><span class="pv">${esc(i.sub)}</span></span><button class="btn" data-a="restore" data-k="${i.kind}" data-id="${i.id}">Restore</button>${tab==='trashed'?`<button class="btn" data-a="purge" data-k="${i.kind}" data-id="${i.id}">Delete forever</button>`:''}</div>`;
@@ -298,6 +298,7 @@ class EinkApp extends EditorBase{
     case 'new-nb':return this.newNb();
     case 'new-note':return this.newNote();
     case 'open-html':return this.openHtmlFile();
+    case 'html-code':st.view='note';this.render();setTimeout(()=>this.openHtmlCode(),60);return;
     case 'nb-edit':st.symFor=st.nb;st.symGroup=0;this.render();return;
     case 'set-sym':return this.setSym(id);
     case 'sym-done':return this.symDone();

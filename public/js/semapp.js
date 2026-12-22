@@ -61,7 +61,7 @@ class SemApp extends EditorBase{
 <div class="menu r-stym" role="menu" aria-label="Text style">${STYLES.map(s=>`<button class="mi" role="menuitemradio" aria-checked="false" data-blk="${s[0]}"><span class="pv" style="${s[3]}">${s[1]}</span>${s[2]?'<kbd>'+s[2]+'</kbd>':''}</button>`).join('')}</div>
 <div class="menu r-insm" role="menu" aria-label="Insert">${insMenuHtml()}</div>
 <div class="menu gearm r-gearm" role="menu" aria-label="Settings">${gearMenuHtml(false)}</div>
-<div class="menu notem r-notem" role="menu" aria-label="Note"><button class="mi" role="menuitem" data-a="export">Export this note…</button><button class="mi" role="menuitem" data-a="note-arch">Archive this note</button><button class="mi danger" role="menuitem" data-a="note-trash">Move to trash</button></div>
+<div class="menu notem r-notem" role="menu" aria-label="Note"><button class="mi hp-only" role="menuitem" data-a="html-code">Edit HTML code</button><button class="mi" role="menuitem" data-a="export">Export this note…</button><button class="mi" role="menuitem" data-a="note-arch">Archive this note</button><button class="mi danger" role="menuitem" data-a="note-trash">Move to trash</button></div>
 <div class="comp r-comp" role="dialog" aria-label="New comment"><div class="q r-cq"></div><textarea class="r-ctext" aria-label="Comment" placeholder="Write a comment…"></textarea><div class="row"><span style="font-size:11.5px;color:var(--mute)"><kbd>Enter</kbd> to send</span><span class="sp"></span><button class="txb" data-a="comp-cancel">Cancel</button><button class="pr" data-a="comp-add">Comment</button></div></div>
 </main>
 <div class="scrim2" data-a="sym-done" hidden></div><div class="symov r-symov" hidden></div><div class="scrim2 r-vscrim" data-a="vault-close" hidden></div><div class="vault r-vault" hidden></div>
@@ -81,7 +81,7 @@ class SemApp extends EditorBase{
 </div>
 <div class="selbar r-selbar" role="toolbar" aria-label="Selection"><button class="tx hlb" data-a="sel-hl" aria-pressed="false">${ICON('hl','s')}Highlight</button><button class="go" data-a="comment">${ICON('cmt','s')}Comment</button><button class="tx" data-a="sel-copy">Copy</button></div>
 <div class="menu gearm r-gearm" role="menu" aria-label="Settings">${gearMenuHtml(true)}</div>
-<div class="menu morem r-morem" role="menu" aria-label="More"><div class="lbl" style="padding:6px 10px 4px">Insert</div>${insMenuHtml()}<div class="lbl" style="padding:10px 10px 4px">This note</div><button class="mi" role="menuitem" data-a="export">Export this note…</button><button class="mi" role="menuitem" data-a="note-arch">Archive this note</button><button class="mi danger" role="menuitem" data-a="note-trash">Move to trash</button></div>
+<div class="menu morem r-morem" role="menu" aria-label="More"><div class="lbl" style="padding:6px 10px 4px">Insert</div>${insMenuHtml()}<button class="mi" role="menuitem" data-a="open-html"><span class="pv">Open HTML file as a page…</span></button><div class="lbl" style="padding:10px 10px 4px">This note</div><button class="mi" role="menuitem" data-a="export">Export this note…</button><button class="mi" role="menuitem" data-a="note-arch">Archive this note</button><button class="mi danger" role="menuitem" data-a="note-trash">Move to trash</button></div>
 <div class="scrim2" data-a="sym-done" hidden></div><div class="symov r-symov" hidden></div><div class="scrim2 r-vscrim" data-a="vault-close" hidden></div><div class="vault r-vault" hidden></div>
 
 </div>`}
@@ -270,6 +270,7 @@ class SemApp extends EditorBase{
   if(this.st.review)this.setReview(false);
   this.renderPages();if(!same||true)this.loadNote();
   if(this.touchy)this.setPages(false);
+  if(this.k==='phone'&&n.kind==='html'&&this.setFs)this.setFs(true,true);
   if(blockId)setTimeout(()=>{const b=$('[data-id="'+blockId+'"]',this.body());if(b)b.scrollIntoView({behavior:'smooth',block:'start'})},120);
  }
  /* ---------- organising: drag notebooks and pages, move pages between notebooks ---------- */
@@ -581,6 +582,7 @@ class SemApp extends EditorBase{
    case 'qclr':{st.q='';const q=this.r('q');if(q){q.value='';q.focus()}this.r('plist').innerHTML=this.pageList();this.r('qclr').hidden=true;const qk=this.r('qk');if(qk)qk.hidden=false;return}
    case 'goto':return this.openNote(id,a.dataset.b);
    case 'new':return this.newNote();
+   case 'html-code':this.closeMenus&&this.closeMenus();return this.openHtmlCode();
    case 'open-html':this.closeMenus&&this.closeMenus();return this.openHtmlFile();
    case 'new-nb':return this.newNb();
    case 'nb-edit':return this.openSym(st.nb);

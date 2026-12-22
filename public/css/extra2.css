@@ -275,7 +275,15 @@
 .napp .hp-b{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line2);background:none;color:var(--text2);font:600 12px var(--ui)}
 .napp .hp-b:hover{background:var(--hover);color:var(--text)}
 .napp .hp-frame{display:block;width:100%;border:0;margin:0;padding:0;background:transparent;overflow:hidden}
-.napp [data-kind="html"] .tl-edit,.napp [data-kind="html"] .r-crumbs~.tbar{opacity:.35;pointer-events:none}
+/* an HTML page is only the page: no title, date, toolbar or margins */
+.napp [data-kind="html"] .doc>:not(.body){display:none!important}
+.napp [data-kind="html"] .tl-edit{display:none!important}
+.napp [data-kind="html"] .doc{width:auto;max-width:none;margin:0;padding:0;transition:none}
+.phone [data-kind="html"] .doc{padding:56px 0 0}
+.eink [data-kind="html"] .frame{margin:0}
+.napp [data-kind="html"] .scroll{-webkit-mask-image:none;mask-image:none}
+.napp .mi.hp-only{display:none}
+.napp [data-kind="html"] .mi.hp-only{display:flex}
 .napp .hcode{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--bg)}
 .napp .hcode .sh{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line2)}
 .napp .hcode .sht{font:600 14px var(--ui);color:var(--text)}
@@ -283,3 +291,15 @@
 .napp .hcode textarea{flex:1;width:100%;box-sizing:border-box;border:0;outline:none;resize:none;padding:12px 14px;background:var(--bg);color:var(--text);font:13px/1.55 ui-monospace,Consolas,"Cascadia Mono",monospace;tab-size:2;white-space:pre;overflow:auto}
 .eink .hp-b{border:2px solid #000;border-radius:0;color:#000}
 .eink .hcode{background:#fff}.eink .hcode textarea{background:#fff;color:#000}
+
+/* links: coloured, underlined, clickable; long addresses wrap instead of running off the page */
+.napp .body{overflow-wrap:anywhere}
+.web .body a[href],.phone .body a[href]{color:var(--link);border-bottom:0;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;cursor:pointer}
+.web .body a[href]:hover{text-decoration-thickness:2px}
+.eink .body a[href]{color:#000;border-bottom:0;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+/* phone: the top bar is solid so text never shows behind it */
+.phone .hd{background:var(--bg)}
+/* phone and web pages list: a long notebook name shortens instead of running under the buttons */
+.web .phd h2,.phone .phd h2{flex:0 1 auto;overflow:hidden}
+.web .phd .nbn,.phone .phd .nbn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phone .phd [data-a="open-html"]{display:none}

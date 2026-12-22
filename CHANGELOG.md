@@ -3,6 +3,18 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.5.7
+
+- HTML pages are only the page: no title, date, "HTML page" bar or toolbar, and the page fills the whole note area edge to edge (pages that fill the window and scroll inside themselves now show at full size instead of a thin strip)
+  - Edit HTML code moved to the note menu (web ⋮, Boox More); on the phone the pencil still opens it
+  - The page's <title> names the page whenever you save the code
+  - Phone: HTML pages open with the notebook side bar hidden
+- Links: coloured and underlined everywhere, and they open: tap while reading (phone and Boox open the phone's browser), click on the web (Alt+click puts the cursor in it instead)
+  - Plain web addresses typed or pasted into a note show as links; the markdown keeps them exactly as written
+  - Long links wrap instead of running off the screen
+- Phone: the top bar is solid, so text no longer shows behind it while scrolling
+- Phone: a long notebook name shortens instead of running under the buttons; Open HTML file moved to the ⋮ More menu
+
 ## 1.5.6
 
 - HTML pages: "Open HTML file" (web: the page icon next to New; Boox: Open HTML) adds a .html file to the notebook as its own page

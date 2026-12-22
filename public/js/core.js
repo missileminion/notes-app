@@ -225,15 +225,17 @@ function noteMd(n){
 function mdInline(s){
   const st=[],lit=[],mt=[];
   s=s.replace(/`([^`]+)`/g,(m,a)=>{st.push(a);return '\u0001'+(st.length-1)+'\u0002'});
+  const ul=[];s=s.replace(/(^|\s)(https?:\/\/[^\s<>"`]+[^\s<>"`.,;:!?)\]'*_~])/g,(m,pre,u)=>{ul.push(u);return pre+'\u0007'+(ul.length-1)+'\u0008'});
   s=s.replace(/(^|[^\\$])\$(?!\s)((?:[^$\\\n]|\\.)*?[^\s\\$])\$(?!\d)/g,(m,pre,tex)=>{mt.push(tex);return pre+'\u0005'+(mt.length-1)+'\u0006'});
   s=s.replace(/\\([\\*`~=<>_$])/g,(m,a)=>{lit.push(a);return '\u0003'+(lit.length-1)+'\u0004'});
   s=esc(s);
   /* subscript and superscript are stored as <sub>/<sup>, which Obsidian and GitHub both show */
   for(let k=0;k<3;k++)s=s.replace(/&lt;(sub|sup)&gt;((?:(?!&lt;\/?su[bp]&gt;)[\s\S])*?)&lt;\/\1&gt;/g,'<$1>$2</$1>');
   s=s.replace(/&lt;!--(c\w+)--&gt;([\s\S]*?)&lt;!--\/\1--&gt;/g,'<span class="cmk" data-c="$1">$2</span>');
-  s=s.replace(/\[([^\]]+)\]\(([^)\s]*)\)/g,'<a class="wl" href="$2" onclick="return false">$1</a>');
+  s=s.replace(/\[([^\]]+)\]\(([^)\s]*)\)/g,'<a class="wl" href="$2">$1</a>');
   s=s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/~~(.+?)~~/g,'<s>$1</s>').replace(/==(.+?)==/g,'<mark class="hl">$1</mark>');
   s=s.replace(/(^|[^*\w])\*([^*\s](?:[^*]*[^*\s])?)\*(?!\*)/g,'$1<em>$2</em>').replace(/(^|[^\w])_([^_\s](?:[^_]*[^_\s])?)_(?!\w)/g,'$1<em>$2</em>');
+  s=s.replace(/\u0007(\d+)\u0008/g,(m,i)=>'<a class="wl al" href="'+escA(ul[i])+'">'+esc(ul[i])+'</a>');
   s=s.replace(/\u0003(\d+)\u0004/g,(m,i)=>esc(lit[i])).replace(/\u0001(\d+)\u0002/g,(m,i)=>'<code>'+esc(st[i])+'</code>');
   s=s.replace(/\u0005(\d+)\u0006/g,(m,i)=>'<span class="math" data-tex="'+escA(mt[i])+'" contenteditable="false">$'+esc(mt[i])+'$</span>');
   return s;
@@ -249,6 +251,7 @@ function domInlineToMd(n,raw){
     if(t==='BR'){s+=raw?'\n':' ';return}
     if(t==='CODE'){s+='`'+c.textContent.replace(/[\u200B\u2060]/g,'')+'`';return}
     if(t==='SPAN'&&c.classList.contains('math')){s+='$'+(c.dataset.tex||'')+'$';return}
+    if(t==='A'&&/^https?:\/\//.test(c.getAttribute('href')||'')&&c.textContent===c.getAttribute('href')&&!c.querySelector('*')){s+=c.textContent;return}
     const i=domInlineToMd(c,raw);
     if(t==='A')s+='['+i+']('+(c.getAttribute('href')||'#')+')';
     else if(t==='STRONG'||t==='B')s+='**'+i+'**';
@@ -359,3 +362,12 @@ const ago=ms=>{const s=Math.round((Date.now()-ms)/1000);return s<5?'just now':s<
 /* signature of a block, used to notice real edits */
 const sigB=b=>b?JSON.stringify([b.k,b.x,!!b.done,b.lang||'',b.lv||0,b.ls||'',b.cap||'',b.src||'',b.w||'',b.ext||'',(b.align||[]).join(''),b.rows?b.rows.map(r=>r.c):null]):null;
 const noteKey=n=>JSON.stringify([n.title||"",(n.blocks||[]).map(b=>[sigB(b),b.cf||""])]);
+
+const linkOk=u=>/^(https?:|mailto:|tel:)/i.test(String(u||''));
+function openLink(u){
+  if(!linkOk(u))return false;
+  const n=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.NotesNative;
+  if(n&&n.openUrl){n.openUrl({url:u}).catch(()=>{});return true}
+  const w=window.open(u,'_blank','noopener,noreferrer');if(w)try{w.opener=null}catch(e){}
+  return true;
+}
