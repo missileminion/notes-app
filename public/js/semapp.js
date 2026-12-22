@@ -187,6 +187,12 @@ class SemApp extends EditorBase{
    this.onSel();
   },60);
  }
+ /* phone full-screen reading: hides the app's top bar and Android's status and navigation bars */
+ setFs(on,quiet){
+  on=!!on;if((this.wrap.dataset.fs==='1')===on)return;
+  this.wrap.dataset.fs=on?'1':'0';if(!quiet)haptic('tick');
+  const n=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.NotesNative;if(n)n.immersive({on}).catch(()=>{});
+ }
  editHere(){
   if(this.mode()!=='read'||this.st.review)return;
   const sc=this.r('scroll'),top=sc?sc.getBoundingClientRect().top:0;
@@ -253,6 +259,7 @@ class SemApp extends EditorBase{
   else setTimeout(()=>this.titleEl().focus(),30);
  }
  openNote(id,blockId){
+  if(this.setFs)this.setFs(false,true);
   this.saveNote();const n=this.S.notes[id];if(!n)return;
   if(this.st.nb!==n.nb){this.st.nb=n.nb;this.renderRail()}
   const same=this.st.note===id;
@@ -510,7 +517,15 @@ class SemApp extends EditorBase{
   });
   this.r('scroll').addEventListener('scroll',()=>{if(this.touchy){this.fadeTop();if(this.wrap.dataset.sel==='1')this.positionSel()}else{this.closeMenus();if(this.st.comp)this.closeComposer()}});
   root.addEventListener('click',e=>{
-   if(!this.touchy||this.k==='phone')return;
+   if(this.k==='phone'){
+    if(this.suppressClick&&Date.now()<this.suppressClick)return;
+    const t=e.target;if(this.mode()!=='read'||this.st.review||this.st.pagesOpen)return;
+    if(!t.closest('.doc')||t.closest('a,button,input,.chip,.thr,.meta,.cfb,.math,.mathb,.dgm,figure,.tw,.lbar'))return;
+    const tk=t.closest('p.task');if(tk&&t===tk&&e.offsetX<30)return;
+    const s=getSelection();if(s&&!s.isCollapsed)return;
+    this.setFs(this.wrap.dataset.fs!=='1');return;
+   }
+   if(!this.touchy)return;
    if(this.suppressClick&&Date.now()<this.suppressClick)return;
    const t=e.target;
    if(this.mode()!=='read'||this.st.review||this.st.pagesOpen)return;
@@ -528,7 +543,7 @@ class SemApp extends EditorBase{
   const k=t.closest('.k,.hidekb');if(k){this.key(k.dataset.k);return}
   const chip=t.closest('.chip');if(chip){e.preventDefault();const id=chip.dataset.c;if(st.expandAll){st.expandAll=false;st.openThr=new Set(this.threads().map(x=>x.dataset.c))}st.openThr.has(id)?st.openThr.delete(id):st.openThr.add(id);this.paint();return}
   const act=t.closest('[data-act]');if(act&&act.closest('.thr')){const th=act.closest('.thr');if(act.dataset.act==='fold'){st.openThr.delete(th.dataset.c);st.expandAll=false;this.paint()}else this.resolve(th.dataset.c);return}
-  const task=t.closest('p.task');if(task&&t===task&&e.offsetX<30){task.dataset.done=task.dataset.done==='1'?'0':'1';this.saveNote();return}
+  const task=t.closest('p.task');if(task&&t===task&&e.offsetX<30){task.dataset.done=task.dataset.done==='1'?'0':'1';haptic(task.dataset.done==='1'?'confirm':'tick');this.saveNote();return}
   const th=t.closest('[data-theme]');if(th&&th.closest('.r-gearm')){this.setThemePref(th.dataset.theme);return}
   const ig=t.closest('.r-gearm [data-ig]');if(ig){st.ig=ig.dataset.ig;this.applySettings();bus.emit('prefs',this);return}
   const isp=t.closest('.r-gearm [data-isp]');if(isp){st.isp=isp.dataset.isp;this.applySettings();bus.emit('prefs',this);return}
@@ -572,7 +587,7 @@ class SemApp extends EditorBase{
    case 'sty':return this.toggleMenu(this.r('stym'),a);
    case 'ins':return this.toggleMenu(this.r('insm'),a);
    case 'crumb':{this.st.q='';this.closeMenus();const sc=this.r('plist');if(this.k==='web'){this.renderPages();if(sc)sc.scrollTop=0;const on=this.root.querySelector('.rail .on,.rail [aria-current]');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest'})}else this.setPages(true);return}
-   case 'sync':if(!this.dev.gh)return openSettings();return runSync(this.dev,true);
+   case 'sync':if(!this.dev.gh)return openSettings();haptic('tap');return runSync(this.dev,true).then(r=>{haptic(this.dev.status==='offline'?'reject':'confirm');return r});
    case 'export':this.closeMenus();return openExport();
    case 'settings':this.closeMenus();return openSettings();
    case 'review':return this.setReview(!st.review);
@@ -581,7 +596,7 @@ class SemApp extends EditorBase{
    case 'rv-all':{st.expandAll=!st.expandAll;if(!st.expandAll){const ths=this.threads();st.openThr=new Set(ths.length?[ths[st.rvIndex].dataset.c]:[])}this.paint();return}
    case 'rv-done':return this.setReview(false);
    case 'comment':return this.openComposer();
-   case 'comp-add':return this.addComment(this.r('ctext').value);
+   case 'comp-add':haptic('confirm');return this.addComment(this.r('ctext').value);
    case 'comp-cancel':return this.closeComposer();
    case 'sel-hl':return this.toggleHighlight();
    case 'edit':return this.editHere();
@@ -590,7 +605,7 @@ class SemApp extends EditorBase{
    case 'sel-copy':{try{document.execCommand('copy')}catch(err){}getSelection().removeAllRanges();this.wrap.dataset.sel='0';this.hideSel();return}
    case 'scrim':return this.setPages(false);
    case 'back':{
-    const m=this.mode();
+    const m=this.mode();if(this.wrap.dataset.fs==='1')this.setFs(false);
     if(!this.r('vault').hidden)return this.closeVault();
     if(st.rich)return this.closeRich(true);
     if(st.symFor)return this.symDone();

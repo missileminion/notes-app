@@ -260,3 +260,8 @@
 .eink[data-inlist="1"] .bar-edit .lstb,.eink [data-inlist="1"] .bar-edit .lstb{display:flex}
 .napp [data-inlist="1"] .bar-edit [data-cmd="superscript"],.napp [data-inlist="1"] .bar-edit [data-cmd="subscript"]{display:none}
 .napp .bar-edit .lstb:disabled{opacity:.35}
+
+/* phone: full-screen reading (tap the text) */
+.phone .scr .hd{transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .18s ease}
+.phone .scr[data-fs="1"] .hd{transform:translateY(-100%);opacity:0;pointer-events:none}
+.phone .scr[data-fs="1"] .scroll{-webkit-mask-image:none;mask-image:none}

@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION="1.5.4-web";
+const APP_VERSION="1.5.5-web";
 /* Boot: load the local store, first-run notebook, choose the skin, settings sheet, Android back button, keyboard and status bar. */
 let APP=null;
 const SET=()=>loadSettings();
@@ -94,6 +94,7 @@ async function boot(){
 /* ---------- Android back button: close the top layer, then go up one level, then leave the app ---------- */
 function hardBack(){
   if(closeViewer())return;
+  if(APP&&APP.wrap&&APP.wrap.dataset.fs==='1'&&APP.setFs){APP.setFs(false);return}
   if(overlay()){closeSettings();return}
   const a=APP;if(!a)return;
   const st=a.st,leave=()=>{const c=PLUG('App');if(c&&c.minimizeApp)c.minimizeApp()};

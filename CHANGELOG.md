@@ -3,6 +3,16 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.5.5 (Dec 22, 2026)
+- Phone: tap the text while reading to go full screen. The top bar slides away and Android's status and navigation bars hide (swipe from the edge to peek at them). Tap again, press Back, press Edit or open another page to leave full screen.
+- Phone: haptics, using Android's own feedback patterns (they follow the phone's touch-feedback setting):
+  - ticking a checkbox: a firm confirm; unticking: a light tick
+  - formatting buttons and Sync: a light tap; sync finished: confirm; sync failed: a reject buzz
+  - starting to edit: a click; leaving edit, undo, redo, full screen on and off: a light tick
+  - opening the full-screen viewer: a click; double-tap zoom: a tick
+  - posting a comment: confirm; removing an image: a heavy press
+- New Android bridge in the app itself (no extra libraries) for haptics and full screen.
+
 ## 1.5.4 (Dec 22, 2026)
 - SVG images match the theme: an SVG drawn for a dark page is shown with light colours on a light page (and the other way round). Hues are kept; saturated colours are adjusted to stay readable. Your saved SVG code is never changed.
 - The Boox and exports (PDF and HTML) always use the light version.

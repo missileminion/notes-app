@@ -1,6 +1,8 @@
 'use strict';
 /* The editor shared by web, phone and Boox: native contenteditable on semantic HTML, mapped to and from the note's blocks. */
 const ICON_ALIAS={back:'cl',chev:'cr',down:'cd',refresh:'sync',pen:'edit'};
+/* phone only: system haptics through the app's own Android bridge (follows the phone's touch-feedback setting) */
+function haptic(t){try{if(typeof APP==='undefined'||!APP||APP.k!=='phone')return;const n=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.NotesNative;if(n)n.haptic({type:t||'tick'}).catch(()=>{})}catch(e){}}
 const ICON=(n,c)=>`<svg class="i ${c||''}"><use href="#i-${ICON_ALIAS[n]||n}"/></svg>`;
 const BLOCK_SEL='p,li,h1,h2,h3,blockquote,pre';
 const elOf=n=>n&&(n.nodeType===1?n:n.parentElement);
@@ -131,7 +133,7 @@ class EditorBase{
  body(){return this.r('body')}
  titleEl(){return this.r('title')}
  mode(){return this.wrap.dataset.mode||'read'}
- setMode(m){this.wrap.dataset.mode=m;this.updateBar()}
+ setMode(m){const was=this.wrap.dataset.mode;this.wrap.dataset.mode=m;this.updateBar();if(m==='edit'&&was!=='edit'){haptic('click');if(this.setFs)this.setFs(false,true)}else if(was==='edit'&&m==='read')haptic('tick')}
  layout(){}
  /* keep an open menu inside the app: shift it left or up when it would run past an edge */
  fitMenu(m){
@@ -280,6 +282,7 @@ class EditorBase{
   this._hist={id:n.id,list:[this.histSnap(n)],i:0};this.histPaint();
  }
  histGo(d){
+  haptic('tick');
   const n=this.note();if(!n||n.id!==this.domNote)return false;
   this._typingIn=false;this.saveNote();
   const h=this._hist;if(!h||h.id!==n.id)return false;
@@ -876,7 +879,7 @@ class EditorBase{
   i.click();
  }
  imgOp(op,fig){
-  if(op==='del'){const nx=fig.nextElementSibling||fig.previousElementSibling;fig.remove();if(!this.body().children.length||!this.body().querySelector('p')){const p=document.createElement('p');p.innerHTML='<br>';this.body().appendChild(p)}this.saveNote();this.layout()}
+  if(op==='del'){haptic('heavy');const nx=fig.nextElementSibling||fig.previousElementSibling;fig.remove();if(!this.body().children.length||!this.body().querySelector('p')){const p=document.createElement('p');p.innerHTML='<br>';this.body().appendChild(p)}this.saveNote();this.layout()}
   else if(op==='view')this.viewFull(fig);
   else if(op==='caption'){const fc=fig.querySelector('figcaption');if(fc){fc.focus();caretEnd(fc)}}
   else{
@@ -932,6 +935,7 @@ class EditorBase{
   this.saveNote();this.onSel();
  }
  toolCmd(c){
+  haptic('tap');
   if(c==='lin'||c==='lout')return this.listAct(c==='lin'?'in':'out');
   if(c==='highlight')return this.toggleHighlight();
   if(c==='code'){if(!this.selInBody())return;const s=getSelection(),el=wrapIn(s.getRangeAt(0),'code');if(el){s.removeAllRanges();const nr=document.createRange();nr.selectNodeContents(el);s.addRange(nr)}return this.saveNote()}
@@ -1228,7 +1232,7 @@ function openViewer(o,k){
   const draw=()=>{clamp();item.style.width=W*sc+'px';item.style.height=H*sc+'px';item.style.transform='translate('+x+'px,'+y+'px)';pct.textContent=atFit?'Fit':Math.round(sc/fitS*100)+'%'};
   const fit=()=>{const r=box(),pad=k==='eink'?8:24;fitS=Math.min((r.width-pad*2)/W,(r.height-pad*2)/H);if(o.raster)fitS=Math.min(fitS,1);if(!(fitS>0))fitS=1;sc=fitS;atFit=true;draw()};
   const zoomAt=(f,cx,cy)=>{const [lo,hi]=lim(),ns=Math.max(lo,Math.min(hi,sc*f));if(ns===sc)return;const r=box();cx=cx==null?r.width/2:cx-r.left;cy=cy==null?r.height/2:cy-r.top;x=cx-(cx-x)*ns/sc;y=cy-(cy-y)*ns/sc;sc=ns;atFit=Math.abs(sc-fitS)<1e-3;draw()};
-  const toggle=(cx,cy)=>{if(atFit||sc<=fitS*1.01)zoomAt(Math.max(2.5,1/fitS)*fitS/sc,cx,cy);else fit()};
+  const toggle=(cx,cy)=>{haptic('tick');if(atFit||sc<=fitS*1.01)zoomAt(Math.max(2.5,1/fitS)*fitS/sc,cx,cy);else fit()};
   const start=()=>{if(!W||!H){const im=item.querySelector('img');W=im&&im.naturalWidth||600;H=im&&im.naturalHeight||400}fit()};
   const im0=item.querySelector('img');
   if(im0&&(!W||!H)&&!im0.complete)im0.addEventListener('load',start,{once:true});else start();
@@ -1255,7 +1259,7 @@ function openViewer(o,k){
   document.addEventListener('keydown',key,true);
   const rs=()=>{if(atFit)fit();else draw()};window.addEventListener('resize',rs);
   function close(){document.removeEventListener('keydown',key,true);window.removeEventListener('resize',rs);ov.remove();VIEWER=null;try{prevFocus&&prevFocus.focus&&prevFocus.focus({preventScroll:true})}catch(e){}}
-  VIEWER={close,el:ov};
+  VIEWER={close,el:ov};haptic('click');
   ov.querySelector('.vw-x').focus({preventScroll:true});
   return VIEWER;
 }
