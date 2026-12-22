@@ -138,6 +138,7 @@ function mdToBlocks(md){
       let j=i+1;const buf=[];while(j<L.length&&!/^```/.test(L[j]))buf.push(L[j++]);
       const lang=(m[1]||'').toLowerCase(),src=buf.join('\n');
       if(lang==='mermaid')push({k:'diagram',x:src});
+      else if(lang==='svg')push({k:'diagram',lang:'svg',x:src});
       else if(lang==='math'||lang==='latex'||lang==='tex')push({k:'math',x:src});
       else push({k:'code',lang:m[1]||'',x:src});
       i=j+1;continue;
@@ -190,7 +191,7 @@ function blockMd(b,num){
   switch(b.k){
    case 'hr':return '---';
    case 'code':return '```'+(b.lang||'')+'\n'+b.x+'\n```';
-   case 'diagram':return '```mermaid\n'+b.x+'\n```';
+   case 'diagram':return '```'+(b.lang==='svg'?'svg':'mermaid')+'\n'+b.x+'\n```';
    case 'math':return '$$\n'+b.x+'\n$$';
    case 'table':return tblMd(b);
    case 'img':return '!['+(b.cap||'')+'](attachments/'+b.src+'.'+(b.ext||'png')+(b.w&&b.w!=='full'?' "'+b.w+'"':'')+')';
@@ -292,7 +293,7 @@ function blocksToHtml(n,files){
      case 'q':h+=`<blockquote${a}>${mdInline(b.x)||'<br>'}</blockquote>`;break;
      case 'task':h+=`<p class="task" data-done="${b.done?1:0}" data-lv="${b.lv||0}"${a}>${mdInline(b.x)||'<br>'}</p>`;break;
      case 'math':h+=`<div class="mathb"${a} data-tex="${escA(b.x)}" contenteditable="false"></div>`;break;
-     case 'diagram':h+=`<div class="dgm"${a} data-src="${escA(b.x)}" contenteditable="false"></div>`;break;
+     case 'diagram':h+=`<div class="dgm"${a}${b.lang==='svg'?' data-lang="svg"':''} data-src="${escA(b.x)}" contenteditable="false"></div>`;break;
      case 'img':{
        const f=files&&files[b.src];
        h+=`<figure class="img"${a} data-src="${b.src}" data-ext="${b.ext||'png'}" data-w="${b.w||'full'}" contenteditable="false">${f?`<img src="${f.data}" alt=""${/^\d+$/.test(b.w||"")?` style="width:${b.w}%"`:""}>`:'<div class="img-missing">Image not downloaded yet</div>'}<figcaption contenteditable="true" data-ph="Add a caption">${mdInline(b.cap||'')}</figcaption></figure>`;break}
@@ -331,7 +332,7 @@ function htmlToBlocks(body){
     if(t==='BLOCKQUOTE'){out.push(cf(el,{id:idOf(el),k:'q',x:inl(el)}));return}
     if(/^H[1-3]$/.test(t)){out.push(cf(el,{id:idOf(el),k:t.toLowerCase(),x:inl(el)}));return}
     if(cl.contains('mathb')){out.push({id:idOf(el),k:'math',x:el.dataset.tex||''});return}
-    if(cl.contains('dgm')){out.push({id:idOf(el),k:'diagram',x:el.dataset.src||''});return}
+    if(cl.contains('dgm')){const d={id:idOf(el),k:'diagram',x:el.dataset.src||''};if(el.dataset.lang==='svg')d.lang='svg';out.push(d);return}
     if(t==='FIGURE'){const fc=el.querySelector('figcaption');out.push({id:idOf(el),k:'img',src:el.dataset.src,ext:el.dataset.ext||'png',w:el.dataset.w||'full',cap:fc?inl(fc):''});return}
     if(cl.contains('tw')){
       const tb=el.querySelector('table'),rows=[...tb.rows].map(tr=>cf(tr,{id:idOf(tr),c:[...tr.cells].map(c=>inl(c))}));

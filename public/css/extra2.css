@@ -225,3 +225,29 @@
 .web .lbar.lb-in{position:static;padding:0 0 0 6px;margin-left:4px;border:0;border-left:1px solid var(--line2);border-radius:0;background:none;box-shadow:none;height:24px}
 .napp .lbar.lb-dock{right:auto;top:auto;z-index:15;white-space:nowrap}
 .eink .lbar.lb-dock{background:#fff}
+
+/* full-screen viewer for images, diagrams and SVG images */
+.napp .dgm[data-lang="svg"] .dg-in img{display:block;margin:0 auto;max-width:100%;height:auto;background:#fff}
+.napp figure.img:hover .dg-exp,.napp figure.img .dg-exp:focus-visible{opacity:1}
+.napp figure.img.sel .dg-exp,.napp figure.img:focus-within .dg-exp{display:none}
+.viewer{position:fixed;inset:0;z-index:2000;background:#0b0d11;color:#e6eaf2;font-family:var(--ui)}
+.viewer .vw-stage{position:absolute;left:0;right:0;top:0;bottom:calc(60px + env(safe-area-inset-bottom,0px));overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.viewer .vw-stage:active{cursor:grabbing}
+.viewer .vw-item{position:absolute;left:0;top:0}
+.viewer .vw-item>img,.viewer .vw-item>svg{display:block;width:100%;height:100%;max-width:none;pointer-events:none}
+.viewer .vw-item.vw-light{background:#fff}
+.viewer .vw-bar{position:absolute;left:0;right:0;bottom:0;height:60px;padding:0 12px env(safe-area-inset-bottom,0px);display:flex;align-items:center;gap:6px;border-top:1px solid rgba(255,255,255,.1);background:rgba(17,20,26,.98);box-sizing:content-box}
+.viewer .vw-b{height:40px;min-width:40px;padding:0 10px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#e6eaf2;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font:600 13px var(--ui)}
+.viewer .vw-b:hover{background:rgba(255,255,255,.12)}
+.viewer .vw-pct{min-width:62px}
+.viewer .vw-cap{flex:1;min-width:0;text-align:center;font-size:13px;color:#aab3c2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
+.viewer.vw-eink{background:#fff;color:#000}
+.viewer.vw-eink .vw-bar{background:#fff;border-top:2px solid #000}
+.viewer.vw-eink .vw-b{background:#fff;color:#000;border:2px solid #000;border-radius:0;height:46px;min-width:46px;font-size:15px}
+.viewer.vw-eink .vw-cap{color:#000;font-size:15px}
+.viewer.vw-eink .vw-stage{bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+.viewer.vw-eink .vw-bar{height:66px}
+.viewer .vw-b svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.viewer.vw-eink .vw-b svg{width:22px;height:22px;stroke-width:2.4}
+.napp .body .dgm{width:fit-content;max-width:100%;margin-left:auto;margin-right:auto}
+.napp .body .dgm.err,.napp .body .dgm:has(.dg-empty){width:auto}

@@ -318,6 +318,7 @@ class EditorBase{
    if(el.classList.contains('mathb')&&!tex.trim())el.classList.add('empty-r');else el.classList.remove('empty-r');
   });
   $$('.dgm',scope).forEach(el=>this.renderDiagram(el));
+  $$('figure.img',scope).forEach(f=>this.addExpand(f));
   scheduleCodeHL();
   $$('pre',scope).forEach(pre=>{
    if(!pre.querySelector('.cpy')){const b=document.createElement('button');b.className='cpy';b.dataset.ui='1';b.contentEditable='false';b.type='button';b.setAttribute('aria-label','Copy code');b.innerHTML=COPYSVG+'<span>Copy</span>';pre.appendChild(b)}
@@ -336,6 +337,15 @@ class EditorBase{
  }
  renderDiagram(el){
   const src=(el.dataset.src||'').trim();delete el.dataset.td;
+  if(el.dataset.lang==='svg'){
+   if(!src){el.innerHTML='<div class="dg-empty">Empty SVG image. Tap to paste SVG code.</div>';return}
+   const r=svgToImg(src);
+   if(r.err){el.classList.add('err');el.innerHTML='<pre class="dg-src"></pre><div class="dg-err"></div>';el.querySelector('.dg-src').textContent=src;el.querySelector('.dg-err').textContent='SVG error: '+r.err;return}
+   el.classList.remove('err');
+   el.innerHTML='<div class="dg-in"><img class="svgimg" alt="" draggable="false"></div>';
+   const im=el.querySelector('img');im.src=r.url;im.dataset.w=r.w;im.dataset.h=r.h;im.style.width=r.w+'px';
+   el.dataset.nat=r.w;this.checkDiagramScale(el);return;
+  }
   if(!src){el.innerHTML='<div class="dg-empty">Empty diagram. Tap to write Mermaid.</div>';return}
   if(!window.mermaid&&!libDone.mermaid){el.innerHTML='<div class="dg-empty">Loading diagram…</div>';loadLib('mermaid').then(()=>{if(el.isConnected)this.renderDiagram(el)});return}
   if(!window.mermaid){el.innerHTML='<div class="dg-err">Diagram engine did not load'+(window.__vendorError?' ('+esc(window.__vendorError)+')':'')+'. Open this page in Chrome, Edge or Safari. Source:</div><pre class="dg-src"></pre>';el.querySelector('.dg-src').textContent=src;return}
@@ -367,13 +377,27 @@ class EditorBase{
    document.querySelectorAll('[id^="dmm"]').forEach(x=>x.remove());
   });
  }
- checkDiagramScale(el){
-  const s=el.querySelector('svg');if(!s)return;
+  checkDiagramScale(el){
+  const s=el.querySelector('.dg-in>svg,.dg-in>img');if(!s)return;
   const nat=+el.dataset.nat||0,w=el.clientWidth||nat;
   const k=nat?Math.min(1,w/nat):1;
   el.classList.toggle('small',k<.85);
-  if(k<.85&&!el.querySelector('.dg-exp')&&el.closest('.body')){const b=document.createElement('button');b.className='dg-exp';b.dataset.ui='1';b.type='button';b.setAttribute('aria-label','View full size');b.title='View full size';b.innerHTML=ICON('full','s');el.appendChild(b)}
-  if(k>=.85){const b=el.querySelector('.dg-exp');if(b)b.remove()}
+  this.addExpand(el);
+ }
+ addExpand(el){
+  if(el.querySelector(':scope>.dg-exp')||!el.closest('.body'))return;
+  const b=document.createElement('button');b.className='dg-exp';b.dataset.ui='1';b.type='button';b.contentEditable='false';
+  b.setAttribute('aria-label','Full screen');b.title='Full screen';b.innerHTML=ICON('full','s');el.appendChild(b);
+ }
+ /* full-screen viewer for an image, diagram or SVG */
+ viewFull(el){
+  if(!el)return;
+  if(el.tagName==='FIGURE'){const im=el.querySelector('img');if(!im||!im.src)return;const fc=el.querySelector('figcaption');openViewer({img:im.src,w:im.naturalWidth,h:im.naturalHeight,raster:true,cap:fc?fc.textContent.trim():''},this.k);return}
+  const im=el.querySelector('.dg-in>img');if(im){openViewer({img:im.src,w:+im.dataset.w,h:+im.dataset.h},this.k);return}
+  const sv=el.querySelector('.dg-in>svg');if(!sv)return;
+  const vb=(sv.getAttribute('viewBox')||'').split(/[\s,]+/).map(Number);let w=vb[2],h=vb[3];
+  if(!(w>0&&h>0)){const r=sv.getBoundingClientRect();w=r.width;h=r.height}
+  openViewer({svg:sv.outerHTML,w,h},this.k);
  }
  /* edit math / diagram source in a small sheet */
  ensureRich(){
@@ -395,10 +419,11 @@ class EditorBase{
   this.st.rich={el,kind:isD?'diagram':'math',view:!!view};
   const t=ov.querySelector('.r-rtext');
   ov.dataset.kind=view?'view':(isD?'diagram':'math');
-  ov.querySelector('.r-rtitle').textContent=view?'Diagram':isD?'Diagram (Mermaid)':isB?'Equation':'Inline math';
+  const isS=isD&&el.dataset.lang==='svg';
+  ov.querySelector('.r-rtitle').textContent=view?'Diagram':isS?'SVG image':isD?'Diagram (Mermaid)':isB?'Equation':'Inline math';
   t.value=isD?(el.dataset.src||''):(el.dataset.tex||'');t.hidden=!!view;
   ov.querySelector('.r-rdel').hidden=!!view;
-  ov.querySelector('.r-rhint').textContent=view?'':isD?'flowchart, sequenceDiagram, stateDiagram, gantt, classDiagram …':'LaTeX math, for example \\frac{a}{b}, \\int_0^L, \\sum, \\vec{F}';
+  ov.querySelector('.r-rhint').textContent=view?'':isS?'Paste or edit SVG code. Scripts and links to other files are blocked.':isD?'flowchart, sequenceDiagram, stateDiagram, gantt, classDiagram …':'LaTeX math, for example \\frac{a}{b}, \\int_0^L, \\sum, \\vec{F}';
   sc.hidden=false;ov.hidden=false;this.setMode('rich');
   this.richPreview();
   if(!view)setTimeout(()=>{t.focus();t.setSelectionRange(t.value.length,t.value.length)},30);
@@ -411,7 +436,7 @@ class EditorBase{
    if(!window.katex){if(!libDone.katex){pv.textContent='Loading math…';loadLib('katex').then(()=>this.richPreview())}else{pv.textContent='Math engine did not load.';pv.classList.add('err')}return}
    try{katex.render(t.value||'\\square',pv,{throwOnError:true,displayMode:isB});pv.classList.remove('err')}catch(e){pv.textContent=String(e.message).replace(/^KaTeX parse error: /,'');pv.classList.add('err')}
   }else{
-   const clone=document.createElement('div');clone.className='dgm';clone.dataset.src=R.view?R.el.dataset.src:t.value;
+   const clone=document.createElement('div');clone.className='dgm';clone.dataset.src=R.view?R.el.dataset.src:t.value;if(R.el.dataset.lang)clone.dataset.lang=R.el.dataset.lang;
    pv.className='rv-prev r-rprev dgm-pv';pv.innerHTML='';pv.appendChild(clone);
    if(R.view){const s=R.el.querySelector('svg');pv.classList.add('full');pv.innerHTML=s?'<div class="dg-in">'+s.outerHTML+'</div>':'';const sv=pv.querySelector('svg');if(sv){sv.style.maxWidth='none';sv.style.width=(R.el.dataset.nat||sv.getBoundingClientRect().width)+'px';if(this.k==='eink'){sv.style.maxWidth='100%';sv.style.width='100%'}}}
    else this.renderDiagram(clone);
@@ -587,7 +612,7 @@ class EditorBase{
    let m;
    if(m=txt.match(/^```\s*(\w*)\s*$/)){
     e.preventDefault();const lang=m[1].toLowerCase();
-    if(lang==='mermaid'){const d=document.createElement('div');d.className='dgm';d.dataset.src='';d.contentEditable='false';const p=mk(d);this.renderRich(d);this.openRich(d);return true}
+    if(lang==='mermaid'||lang==='svg'){const d=document.createElement('div');d.className='dgm';if(lang==='svg')d.dataset.lang='svg';d.dataset.src='';d.contentEditable='false';const p=mk(d);this.renderRich(d);this.openRich(d);return true}
     if(lang==='math'||lang==='latex'||lang==='tex'){const d=document.createElement('div');d.className='mathb';d.dataset.tex='';d.contentEditable='false';mk(d);this.renderRich(d);this.openRich(d);return true}
     const pre=document.createElement('pre');pre.dataset.lang=m[1];pre.innerHTML='<br>';blk.replaceWith(pre);this.renderRich();caretStart(pre);return true;
    }
@@ -840,6 +865,7 @@ class EditorBase{
  }
  imgOp(op,fig){
   if(op==='del'){const nx=fig.nextElementSibling||fig.previousElementSibling;fig.remove();if(!this.body().children.length||!this.body().querySelector('p')){const p=document.createElement('p');p.innerHTML='<br>';this.body().appendChild(p)}this.saveNote();this.layout()}
+  else if(op==='view')this.viewFull(fig);
   else if(op==='caption'){const fc=fig.querySelector('figcaption');if(fc){fc.focus();caretEnd(fc)}}
   else{
    const img=fig.querySelector('img');let cur=parseInt(fig.dataset.w,10);
@@ -853,7 +879,7 @@ class EditorBase{
  ensureImgTools(fig){
   if(fig.querySelector('.itools'))return;
   const t=document.createElement('div');t.className='itools';t.dataset.ui='1';t.contentEditable='false';
-  t.innerHTML='<button type="button" data-ia="small">S</button><button type="button" data-ia="medium">M</button><button type="button" data-ia="full">L</button><button type="button" data-ia="smaller" aria-label="Smaller">−</button><button type="button" data-ia="larger" aria-label="Larger">+</button><i></i><button type="button" data-ia="caption">Caption</button><button type="button" data-ia="del" aria-label="Remove image">Remove</button>';
+  t.innerHTML='<button type="button" data-ia="small">S</button><button type="button" data-ia="medium">M</button><button type="button" data-ia="full">L</button><button type="button" data-ia="smaller" aria-label="Smaller">−</button><button type="button" data-ia="larger" aria-label="Larger">+</button><i></i><button type="button" data-ia="view">Full screen</button><button type="button" data-ia="caption">Caption</button><button type="button" data-ia="del" aria-label="Remove image">Remove</button>';
   fig.appendChild(t);t.addEventListener('mousedown',e=>e.preventDefault());
  }
  /* ---------- paste, drop ---------- */
@@ -875,6 +901,7 @@ class EditorBase{
   if(!t)return;
   const inPre=elOf(getSelection().anchorNode)&&elOf(getSelection().anchorNode).closest('pre');
   if(inPre){e.preventDefault();document.execCommand('insertText',false,t);return}
+  if(isSvgCode(t)){e.preventDefault();this.insertBlocks([{k:'diagram',lang:'svg',x:t.trim()}]);return}
   e.preventDefault();
   if(!this.looksLikeMd(t)){document.execCommand('insertText',false,t);return}
   if(!/\n/.test(t)&&!/^(#{1,3} |[-*+] |\d+[.)] |> |```|\$\$|\||!\[)/.test(t)){document.execCommand('insertHTML',false,mdInline(t));this.renderRich(this.body());this.saveNote();return}
@@ -1094,7 +1121,8 @@ class EditorBase{
    if(this.suppressClick&&Date.now()<this.suppressClick)return;
    const t=e.target;
    const cpy=t.closest('.cpy');if(cpy){e.preventDefault();const pre=cpy.closest('pre'),txt=domInlineToMd(pre,true).replace(/\n+$/,'');const done=()=>{const sp=cpy.querySelector('span');sp.textContent='Copied';setTimeout(()=>sp.textContent='Copy',1200)};try{navigator.clipboard.writeText(txt).then(done,done)}catch(err){done()}return}
-   const ex=t.closest('.dg-exp');if(ex){this.openRich(ex.closest('.dgm'),true);return}
+   const ex=t.closest('.dg-exp');if(ex){e.preventDefault();this.viewFull(ex.closest('.dgm,figure.img'));return}
+   const vw=t.closest('.dgm,figure.img');if(vw&&this.touchy&&this.mode()==='read'&&vw.closest('.body')&&!t.closest('figcaption')){e.preventDefault();this.viewFull(vw);return}
    const ta=t.closest('[data-ta]');if(ta){const c=elOf(getSelection().anchorNode),cell=c&&c.closest('td,th');if(cell)this.tableOp(ta.dataset.ta,cell);return}
    const ia=t.closest('[data-ia]');if(ia){this.imgOp(ia.dataset.ia,ia.closest('figure'));return}
    const m=t.closest('.math,.mathb,.dgm');
@@ -1103,6 +1131,7 @@ class EditorBase{
    $$('figure.sel',root).forEach(f=>{if(f!==fig)f.classList.remove('sel')});
    if(fig&&!t.closest('figcaption')&&!t.closest('.itools')){fig.classList.add('sel');this.ensureImgTools(fig)}
   });
+  root.addEventListener('dblclick',e=>{const t=e.target;if(t.closest('figcaption,.itools,.dg-exp'))return;const v=t.closest('.body figure.img');if(v){e.preventDefault();this.viewFull(v)}});
   root.addEventListener('focusin',e=>{
    const t=e.target;
    if(t.matches&&t.matches('.body,.title,td,th,figcaption')){try{document.execCommand('defaultParagraphSeparator',false,'p')}catch(err){}}
@@ -1124,4 +1153,87 @@ function copyPlain(root,inPre){
     walk(c,pre)}};
   walk(root,inPre);
   return s.split('\n').map(l=>/^[\s ]*$/.test(l)?'':l.replace(/ /g,' ')).join('\n').replace(/^\n+|\n+$/g,'');
+}
+
+/* ---------- SVG code blocks: drawn as an <img>, so scripts and outside files never run or load ---------- */
+function isSvgCode(t){return /^\s*(<\?xml[\s\S]*?\?>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE[^>]*>\s*)?<svg[\s>][\s\S]*<\/svg>\s*$/i.test(t||'')}
+function svgToImg(src){
+  let x=String(src||'').trim();
+  const open=x.match(/<svg\b[^>]*>/i);if(!open)return {err:'no <svg> tag found'};
+  let tag=open[0];
+  if(!/\sxmlns\s*=/.test(tag))tag=tag.replace(/^<svg/i,'<svg xmlns="http://www.w3.org/2000/svg"');
+  if(/xlink:/.test(x)&&!/xmlns:xlink\s*=/.test(tag))tag=tag.replace(/^<svg/i,'<svg xmlns:xlink="http://www.w3.org/1999/xlink"');
+  x=x.replace(open[0],tag);
+  let doc;try{doc=new DOMParser().parseFromString(x,'image/svg+xml')}catch(e){return {err:'could not read the code'}}
+  const pe=doc.querySelector('parsererror');
+  if(pe){const tx=(pe.textContent||'').replace(/\s+/g,' ').replace(/\{[^}]*\}/g,''),lc=tx.match(/line\D{0,12}(\d+)\D{1,14}column\D{0,3}(\d+)/i);let why=(tx.match(/column \d+:\s*(.*?)(Below is|$)/i)||tx.match(/Error:\s*(.*?)(Location|$)/i)||[])[1]||'the code is not valid SVG';why=why.trim().replace(/\.$/,'');return {err:why.slice(0,110)+(lc?' (line '+lc[1]+', column '+lc[2]+')':'')}}
+  const root=doc.documentElement;if(!root||root.localName!=='svg')return {err:'the code is not valid SVG'};
+  root.querySelectorAll('script,foreignObject').forEach(n=>n.remove());
+  const num=v=>{const m=String(v||'').match(/^\s*([\d.]+)\s*(px)?\s*$/);return m?parseFloat(m[1]):0};
+  const vb=(root.getAttribute('viewBox')||'').trim().split(/[\s,]+/).map(Number);
+  let w=num(root.getAttribute('width')),h=num(root.getAttribute('height'));
+  const vw=vb.length===4&&vb[2]>0?vb[2]:0,vh=vb.length===4&&vb[3]>0?vb[3]:0;
+  if(!w&&!h){w=vw||300;h=vh||150}
+  else if(!w)w=vw&&vh?h*vw/vh:h;
+  else if(!h)h=vw&&vh?w*vh/vw:w;
+  if(!vw&&w&&h)root.setAttribute('viewBox','0 0 '+w+' '+h);
+  root.setAttribute('width',w);root.setAttribute('height',h);
+  const out=new XMLSerializer().serializeToString(root);
+  return {url:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(out),w:Math.round(w*100)/100,h:Math.round(h*100)/100};
+}
+/* ---------- full-screen viewer: fit, zoom (wheel, pinch, buttons, double-tap), drag to pan ---------- */
+let VIEWER=null;
+function closeViewer(){if(VIEWER){VIEWER.close();return true}return false}
+function openViewer(o,k){
+  closeViewer();
+  const ov=document.createElement('div');ov.className='viewer vw-'+(k||'web');ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Full screen view');
+  ov.innerHTML='<div class="vw-stage"><div class="vw-item"></div></div><div class="vw-bar"><button type="button" class="vw-b" data-v="out" aria-label="Zoom out">'+ICON('minus','s')+'</button><button type="button" class="vw-b vw-pct" data-v="fit" title="Fit to screen">Fit</button><button type="button" class="vw-b" data-v="in" aria-label="Zoom in">'+ICON('plus','s')+'</button><span class="vw-cap"></span><button type="button" class="vw-b vw-x" data-v="close" aria-label="Close">'+ICON('x','s')+'</button></div>';
+  const stage=ov.querySelector('.vw-stage'),item=ov.querySelector('.vw-item'),pct=ov.querySelector('.vw-pct');
+  if(o.cap)ov.querySelector('.vw-cap').textContent=o.cap;
+  let W=o.w||0,H=o.h||0;
+  if(o.svg){item.innerHTML=o.svg;const s=item.querySelector('svg');s.removeAttribute('style');s.setAttribute('width','100%');s.setAttribute('height','100%');s.setAttribute('preserveAspectRatio','xMidYMid meet')}
+  else{const im=document.createElement('img');im.alt='';im.draggable=false;im.src=o.img;item.appendChild(im);if(!o.raster)item.classList.add('vw-light')}
+  (document.querySelector('.napp')||document.body).appendChild(ov);
+  const prevFocus=document.activeElement;
+  let sc=1,x=0,y=0,fitS=1,atFit=true;
+  const box=()=>stage.getBoundingClientRect();
+  const lim=()=>{const lo=Math.min(fitS,1)*.5,hi=Math.max(fitS*6,o.raster?4:8);return [lo,hi]};
+  const clamp=()=>{
+    const r=box(),cw=W*sc,ch=H*sc;
+    x=cw<=r.width?(r.width-cw)/2:Math.min(0,Math.max(r.width-cw,x));
+    y=ch<=r.height?(r.height-ch)/2:Math.min(0,Math.max(r.height-ch,y));
+  };
+  const draw=()=>{clamp();item.style.width=W*sc+'px';item.style.height=H*sc+'px';item.style.transform='translate('+x+'px,'+y+'px)';pct.textContent=atFit?'Fit':Math.round(sc/fitS*100)+'%'};
+  const fit=()=>{const r=box(),pad=k==='eink'?8:24;fitS=Math.min((r.width-pad*2)/W,(r.height-pad*2)/H);if(o.raster)fitS=Math.min(fitS,1);if(!(fitS>0))fitS=1;sc=fitS;atFit=true;draw()};
+  const zoomAt=(f,cx,cy)=>{const [lo,hi]=lim(),ns=Math.max(lo,Math.min(hi,sc*f));if(ns===sc)return;const r=box();cx=cx==null?r.width/2:cx-r.left;cy=cy==null?r.height/2:cy-r.top;x=cx-(cx-x)*ns/sc;y=cy-(cy-y)*ns/sc;sc=ns;atFit=Math.abs(sc-fitS)<1e-3;draw()};
+  const toggle=(cx,cy)=>{if(atFit||sc<=fitS*1.01)zoomAt(Math.max(2.5,1/fitS)*fitS/sc,cx,cy);else fit()};
+  const start=()=>{if(!W||!H){const im=item.querySelector('img');W=im&&im.naturalWidth||600;H=im&&im.naturalHeight||400}fit()};
+  const im0=item.querySelector('img');
+  if(im0&&(!W||!H)&&!im0.complete)im0.addEventListener('load',start,{once:true});else start();
+  /* pointers: one finger or mouse pans, two fingers pinch */
+  const pts=new Map();let last=null,tapT=0,tapX=0,tapY=0,moved=false;
+  stage.addEventListener('pointerdown',e=>{if(e.button>0)return;try{stage.setPointerCapture(e.pointerId)}catch(err){}pts.set(e.pointerId,{x:e.clientX,y:e.clientY});last=null;moved=pts.size>1;if(pts.size===2){const [p1,p2]=[...pts.values()];last={d:Math.hypot(p1.x-p2.x,p1.y-p2.y),mx:(p1.x+p2.x)/2,my:(p1.y+p2.y)/2}}e.preventDefault()});
+  stage.addEventListener('pointermove',e=>{
+    if(!pts.has(e.pointerId))return;const pv=pts.get(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===1){const dx=e.clientX-pv.x,dy=e.clientY-pv.y;if(Math.abs(dx)+Math.abs(dy)>0){x+=dx;y+=dy;if(Math.abs(dx)+Math.abs(dy)>2)moved=true;atFit=false;draw()}}
+    else if(pts.size===2){
+      const [a,b]=[...pts.values()],d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;moved=true;
+      if(last){x+=mx-last.mx;y+=my-last.my;zoomAt(d/last.d,mx,my);draw()}
+      last={d,mx,my};
+    }
+  });
+  const up=e=>{
+    if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);last=null;
+    if(pts.size===0&&!moved&&e.type==='pointerup'){const now=Date.now();if(now-tapT<350&&Math.hypot(e.clientX-tapX,e.clientY-tapY)<30){tapT=0;toggle(e.clientX,e.clientY)}else{tapT=now;tapX=e.clientX;tapY=e.clientY}}
+  };
+  stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+  stage.addEventListener('wheel',e=>{e.preventDefault();const d=e.deltaMode===1?e.deltaY*16:e.deltaY;zoomAt(Math.exp(-d*(e.ctrlKey?.01:.0018)),e.clientX,e.clientY)},{passive:false});
+  ov.querySelector('.vw-bar').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const v=b.dataset.v;if(v==='close')close();else if(v==='fit')fit();else zoomAt(v==='in'?1.4:1/1.4)});
+  const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}else if(e.key==='+'||e.key==='='){e.preventDefault();zoomAt(1.4)}else if(e.key==='-'){e.preventDefault();zoomAt(1/1.4)}else if(e.key==='0'){e.preventDefault();fit()}};
+  document.addEventListener('keydown',key,true);
+  const rs=()=>{if(atFit)fit();else draw()};window.addEventListener('resize',rs);
+  function close(){document.removeEventListener('keydown',key,true);window.removeEventListener('resize',rs);ov.remove();VIEWER=null;try{prevFocus&&prevFocus.focus&&prevFocus.focus({preventScroll:true})}catch(e){}}
+  VIEWER={close,el:ov};
+  ov.querySelector('.vw-x').focus({preventScroll:true});
+  return VIEWER;
 }

@@ -3,6 +3,12 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.5.1 (Dec 21, 2026)
+- Full-screen viewer for images, diagrams and SVG images: fits the screen, zoom with the buttons, mouse wheel, pinch or double-tap, drag to move around. Esc or the Android back button closes it.
+- Every image and diagram has a small full-screen button in its corner. Images also get "Full screen" in their tools. On the phone and Boox, tapping an image or diagram while reading opens it full screen.
+- SVG images from code: paste SVG code into a note (or type ```svg) and it shows as a picture. Saved as an ```svg code block. Scripts and links to outside files in the SVG are blocked.
+- Diagrams now hug their content, so the full-screen button sits on the picture's corner.
+
 ## 1.5.0 (2026-12-21)
 
 - The list tools (indent, outdent, move, numbering style) no longer float over your text. On the web they are part of the top toolbar; on the phone and Boox they sit just above the bottom toolbar.

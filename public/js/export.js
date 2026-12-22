@@ -57,7 +57,7 @@ async function noteExportHtmlBody(n,files){
     const s=document.createElement('sup');s.className='cref';s.textContent='['+used.length+']';sp.replaceWith(m,s);
   });
   /* math to MathML (no fonts needed) and diagrams to inline SVG, so the file stands alone */
-  const needMath=holder.querySelector('[data-tex]'),needDg=holder.querySelector('.dgm');
+  const needMath=holder.querySelector('[data-tex]'),needDg=holder.querySelector('.dgm:not([data-lang="svg"])');
   if(needMath&&!window.katex)await loadLib('katex');
   if(needDg&&!window.mermaid)await loadLib('mermaid');
   holder.querySelectorAll('[data-tex]').forEach(el=>{
@@ -67,6 +67,7 @@ async function noteExportHtmlBody(n,files){
   let k=0;
   for(const el of holder.querySelectorAll('.dgm')){
     const src=el.dataset.src||'';
+    if(el.dataset.lang==='svg'){const r=svgToImg(src);if(r.err){const pre=document.createElement('pre');pre.textContent=src;el.replaceChildren(pre)}else el.innerHTML='<img alt="" src="'+r.url+'" style="width:'+r.w+'px;max-width:100%;height:auto">';el.removeAttribute('data-src');el.removeAttribute('data-lang');continue}
     try{
       window.mermaid.initialize({startOnLoad:false,theme:'default',securityLevel:'strict'});
       const r=await window.mermaid.render('exp'+Date.now()+'_'+(k++),src);el.innerHTML=r.svg;
