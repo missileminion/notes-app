@@ -83,3 +83,7 @@
 .napp.eink .body pre::highlight(mat-str),.napp.eink .body pre *::highlight(mat-str){color:#333;text-decoration:underline dotted}
 .napp.eink .body pre::highlight(mat-cmt),.napp.eink .body pre *::highlight(mat-cmt){color:#777}
 .napp.eink .body pre::highlight(mat-sys),.napp.eink .body pre *::highlight(mat-sys){color:#000;text-decoration:underline}
+.napp[data-theme=light] .body pre::highlight(mat-num),.napp[data-theme=light] .body pre *::highlight(mat-num){color:#0e7c86}
+.napp[data-theme=dark] .body pre::highlight(mat-num),.napp[data-theme=dark] .body pre *::highlight(mat-num){color:#f0a37a}
+
+.napp.eink .body pre::highlight(mat-num),.napp.eink .body pre *::highlight(mat-num){color:#000}

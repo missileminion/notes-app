@@ -292,7 +292,7 @@ function blocksToHtml(n,files){
     const a=attrs(b);
     switch(b.k){
      case 'hr':h+=`<hr${a}>`;break;
-     case 'code':h+=`<pre${a} data-lang="${escA(b.lang||'')}">${esc(b.x)||'<br>'}</pre>`;break;
+     case 'code':h+=`<pre${a} data-lang="${escA(b.lang||'')}" spellcheck="false">${esc(b.x)||'<br>'}</pre>`;break;
      case 'q':h+=`<blockquote${a}>${mdInline(b.x)||'<br>'}</blockquote>`;break;
      case 'task':h+=`<p class="task" data-done="${b.done?1:0}" data-lv="${b.lv||0}"${a}>${mdInline(b.x)||'<br>'}</p>`;break;
      case 'math':h+=`<div class="mathb"${a} data-tex="${escA(b.x)}" contenteditable="false"></div>`;break;

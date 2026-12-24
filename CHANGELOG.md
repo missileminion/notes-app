@@ -3,6 +3,14 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.5.9
+
+- Code blocks: line numbers no longer pile up at the top. Saving a note was wiping their positions; the 1.4.7 fix only covered blocks measured too early.
+- Code blocks: start one by typing ``` and a language, then Enter (``` matlab, ```python, ```c++). Colours follow the language: MATLAB, Python, JavaScript, TypeScript, C, C++, C#, Java, Kotlin, Swift, Go, Rust, PHP, Ruby, Bash, PowerShell, SQL, R, Lua, HTML/XML, CSS, JSON, YAML, TOML and LaTeX. No language means MATLAB, as before; an unknown one is plain.
+- Code colours: a comment no longer colours the lines typed after it.
+- Code blocks have spell check off from the moment they are created or opened.
+- Firefox: shortcuts (```, tables, checklists) work when the cursor was placed just outside a paragraph.
+
 ## 1.5.8
 
 - Pin notes: "Pin to top" in each page's ⋮ menu (web and phone), the note's ⋮ menu (web), More (phone) and More (Boox). Pinned notes sit under "Pinned" at the top of their notebook; on the Boox they're marked "Pinned". The pin is saved in the note file, so it syncs. Unpin puts the note back.

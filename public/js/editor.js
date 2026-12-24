@@ -71,6 +71,78 @@ function matTokens(src){
   }
   return out;
 }
+/* the other languages: one scanner, told what comments, strings and keywords look like. A block with no language uses MATLAB. */
+const W=s=>new Set(s.split(' '));
+const C_LIKE={line:['//'],block:[['/*','*/']],q:'"\''};
+const JS_KW='async await break case catch class const continue debugger default delete do else export extends false finally for from function get if import in instanceof let new null of return set static super switch this throw true try typeof undefined var void while with yield';
+const LANGS={
+  python:{line:['#'],triple:true,q:'"\'',pre:/[rbfu]{1,2}(?=["'])/iy,sys:/@[\w.]+/y,kw:W('and as assert async await break case class continue def del elif else except False finally for from global if import in is lambda match None nonlocal not or pass raise return True try while with yield')},
+  javascript:{...C_LIKE,q:'"\'`',multi:'`',kw:W(JS_KW)},
+  typescript:{...C_LIKE,q:'"\'`',multi:'`',sys:/@\w+/y,kw:W(JS_KW+' abstract any as boolean declare enum implements interface keyof namespace never number private protected public readonly string type unknown')},
+  c:{...C_LIKE,hash:true,kw:W('auto bool break case char const continue default do double else enum extern false float for goto if inline int long NULL register return short signed sizeof static struct switch true typedef union unsigned void volatile while')},
+  cpp:{...C_LIKE,hash:true,kw:W('alignas auto bool break case catch char class const constexpr const_cast continue decltype default delete do double dynamic_cast else enum explicit extern false final float for friend goto if inline int long mutable namespace new noexcept nullptr operator override private protected public register reinterpret_cast return short signed sizeof static static_cast struct switch template this throw true try typedef typename union unsigned using virtual void volatile while')},
+  csharp:{...C_LIKE,hash:true,kw:W('abstract as async await base bool break byte case catch char class const continue decimal default delegate do double else enum event false finally float for foreach get if in int interface internal is lock long namespace new null object out override params private protected public readonly ref return sealed set short static string struct switch this throw true try typeof using var virtual void while yield')},
+  java:{...C_LIKE,sys:/@\w+/y,kw:W('abstract assert boolean break byte case catch char class const continue default do double else enum extends false final finally float for if implements import instanceof int interface long native new null package private protected public record return short static super switch synchronized this throw throws transient true try var void volatile while')},
+  kotlin:{...C_LIKE,triple:true,sys:/@\w+/y,kw:W('as break by class companion constructor continue data do else enum false final finally for fun if import in init interface internal is lateinit null object open override package private protected public return sealed super suspend this throw true try typealias val var when while')},
+  swift:{...C_LIKE,q:'"',triple:true,sys:/[@#]\w+/y,kw:W('as associatedtype async await break case catch class continue default defer deinit do else enum extension fallthrough false fileprivate for func guard if import in init inout internal is let nil open operator override private protocol public repeat return self Self static struct subscript super switch throw throws true try var where while')},
+  go:{...C_LIKE,q:'"\'`',multi:'`',kw:W('break case chan const continue default defer else fallthrough false for func go goto if import interface iota map nil package range return select struct switch true type var')},
+  rust:{...C_LIKE,q:'"',ch:true,sys:/#!?\[[^\]\n]*\]|\w+!(?=[\s([{])/y,kw:W('as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while')},
+  php:{line:['//','#'],block:[['/*','*/']],q:'"\'',sys:/<\?(?:php|=)?|\?>/y,kw:W('abstract and array as break case catch class clone const continue declare default do echo else elseif extends false final finally fn for foreach function global if implements include include_once interface isset match namespace new null or private protected public require require_once return static switch this throw trait true try unset use var while')},
+  ruby:{line:['#'],q:'"\'`',sys:/:[A-Za-z_]\w*/y,kw:W('alias and begin break case class def defined? do else elsif end ensure false for if in module next nil not or redo rescue retry return self super then true undef unless until when while yield')},
+  bash:{line:['#'],wordCmt:true,q:'"\'`',multi:'"\'',sys:/\$(?:\{[^}\n]*\}|\w+|[@#?*!$-])/y,kw:W('break case continue do done elif else esac exit export fi for function if in local readonly return select set shift source then trap unset until while')},
+  powershell:{line:['#'],block:[['<#','#>']],q:'"\'',esc:'`',ci:true,sys:/\$(?:\{[^}\n]*\}|[\w:]+)/y,word:/[A-Za-z_][\w-]*/y,kw:W('begin break catch class continue data do dynamicparam else elseif end exit filter finally for foreach from function if in param process return switch throw trap try until using while')},
+  sql:{line:['--'],block:[['/*','*/']],q:'"\'',esc:'',ci:true,kw:W('add all alter and as asc avg begin between by case cast check column commit constraint count create cross database default delete desc distinct drop else end exists foreign from full group having if in index inner insert into is join key left like limit max min not null offset on or order outer primary references right rollback select set sum table then transaction union unique update values view when where with')},
+  r:{line:['#'],q:'"\'`',word:/[A-Za-z.][\w.]*/y,kw:W('break else FALSE for function if in Inf NA NaN next NULL repeat return TRUE while library require')},
+  lua:{block:[['--[[',']]']],line:['--'],q:'"\'',kw:W('and break do else elseif end false for function goto if in local nil not or repeat return then true until while')},
+  css:{block:[['/*','*/']],q:'"\'',word:/[-A-Za-z_][\w-]*/y,sys:/[@!][\w-]+|#[0-9a-fA-F]{3,8}\b/y,isKw:(w,s,j)=>/^\s*:[^:{}]*(?:;|\}|\n|$)/.test(s.slice(j,j+400))},
+  json:{line:['//'],q:'"',kw:W('true false null'),key:true},
+  yaml:{line:['#'],wordCmt:true,q:'"\'',word:/[A-Za-z_][\w.-]*/y,isKw:(w,s,j)=>/^:(?:\s|$)/.test(s.slice(j,j+2))||/^(?:true|false|null|yes|no)$/i.test(w)},
+  toml:{line:['#'],q:'"\'',triple:true,sys:/\[\[?[\w."' -]+\]\]?(?=\s*(?:#|\n|$))/y,word:/[A-Za-z_][\w.-]*/y,isKw:(w,s,j)=>/^[ \t]*=/.test(s.slice(j,j+20))||w==='true'||w==='false'}
+};
+const LANG_ALIAS={py:'python',python3:'python',js:'javascript',jsx:'javascript',mjs:'javascript',node:'javascript',ts:'typescript',tsx:'typescript',h:'c','c++':'cpp',cc:'cpp',cxx:'cpp',hpp:'cpp',arduino:'cpp',ino:'cpp','c#':'csharp',cs:'csharp',kt:'kotlin',golang:'go',rs:'rust',rb:'ruby',sh:'bash',shell:'bash',zsh:'bash',console:'bash',ps1:'powershell',ps:'powershell',pwsh:'powershell',mysql:'sql',postgres:'sql',sqlite:'sql',scss:'css',less:'css',jsonc:'json',yml:'yaml',ini:'toml'};
+const NUM=/(?:0[xX][\da-fA-F_]+|0[bB][01_]+|(?:\d[\d_]*\.?[\d_]*|\.\d[\d_]*)(?:[eE][+-]?\d+)?)\w*/y;
+function codeTokens(s,L){
+  const out=[],n=s.length;let i=0;
+  const at=re=>{re.lastIndex=i;const m=re.exec(s);return m&&m[0]?m[0]:null};
+  const word=L.word||/[A-Za-z_$][\w$]*\??/y;
+  scan:while(i<n){
+    const c=s[i];
+    if(/\s/.test(c)){i++;continue}
+    for(const [o,z] of L.block||[])if(s.startsWith(o,i)){let j=s.indexOf(z,i+o.length);j=j<0?n:j+z.length;out.push(['cmt',i,j]);i=j;continue scan}
+    if((L.line||[]).some(p=>s.startsWith(p,i))&&!(L.wordCmt&&i&&!/[\s;(]/.test(s[i-1]))){let j=s.indexOf('\n',i);if(j<0)j=n;out.push(['cmt',i,j]);i=j;continue}
+    if(L.hash&&c==='#'&&/^[ \t]*$/.test(s.slice(s.lastIndexOf('\n',i-1)+1,i))){const m=at(/#\s*\w+/y);if(m){out.push(['sys',i,i+m.length]);i+=m.length;
+      const inc=/include/.test(m)&&at(/[ \t]*<[^>\n]+>/y);if(inc){out.push(['str',i,i+inc.length]);i+=inc.length}continue}}
+    let q=i;if(L.pre){const m=at(L.pre);if(m&&!/\w/.test(s[i-1]||''))q=i+m.length}
+    if(L.ch&&c==="'"){const m=at(/'(?:\\[^\n]+?|[^\\'\n])'/y);if(m){out.push(['str',i,i+m.length]);i+=m.length}else i++;continue}
+    if((L.q||'').includes(s[q])&&s[q]){
+      const ch=s[q],t3=L.triple&&s.startsWith(ch.repeat(3),q),end=t3?ch.repeat(3):ch,many=t3||(L.multi||'').includes(ch),esc=L.esc===undefined?'\\':L.esc;
+      let j=q+end.length;while(j<n){if(esc&&s[j]===esc){j+=2;continue}if(s.startsWith(end,j)){j+=end.length;break}if(s[j]==='\n'&&!many)break;j++}
+      j=Math.min(j,n);out.push([L.key&&/^\s*:/.test(s.slice(j,j+40))?'kw':'str',i,j]);i=j;continue}
+    if(L.sys){const m=at(L.sys);if(m){out.push(['sys',i,i+m.length]);i+=m.length;continue}}
+    if(/[\d.]/.test(c)){const m=at(NUM);if(m){out.push(['num',i,i+m.length]);i+=m.length;continue}}
+    const w=at(word);
+    if(w){const j=i+w.length,k=L.ci?w.toLowerCase():w;if(s[i-1]!=='.'&&(L.isKw?L.isKw(w,s,j):L.kw.has(k)))out.push(['kw',i,j]);i=j;continue}
+    i++;
+  }
+  return out;
+}
+/* HTML and XML: comments, tag names, quoted attribute values */
+function tagTokens(s){
+  const out=[],re=/<!--[\s\S]*?(?:-->|$)|<!?\/?[A-Za-z][\w:-]*|"[^"\n]*"|'[^'\n]*'|\/?>/g;let m,inTag=false;
+  while(m=re.exec(s)){const t=m[0],a=m.index,b=a+t.length;
+    if(t.startsWith('<!--'))out.push(['cmt',a,b]);
+    else if(t[0]==='<'){out.push(['kw',a,b]);inTag=true}
+    else if(t.endsWith('>')){if(inTag)out.push(['kw',a,b]);inTag=false}
+    else if(inTag)out.push(['str',a,b]);else re.lastIndex=a+1}
+  return out;
+}
+function texTokens(s){const out=[],r2=/\\[A-Za-z@]+\*?|\\.|%.*|\$[^$\n]*\$/g;let m;while(m=r2.exec(s)){const t=m[0];out.push([t[0]==='%'?'cmt':t[0]==='$'?'str':'kw',m.index,m.index+t.length])}return out}
+function tokenizerFor(lang){
+  if(!lang||['matlab','m','octave'].includes(lang))return matTokens;
+  if(['html','xml','htm','vue','svelte'].includes(lang))return tagTokens;
+  if(['tex','latex'].includes(lang))return texTokens;
+  const L=LANGS[LANG_ALIAS[lang]||lang];return L?s=>codeTokens(s,L):null;
+}
 let hlTimer=null;
 /* spell check is on for note text, but code, inline code and maths are left alone */
 function noSpell(){document.querySelectorAll('.napp .body pre:not([spellcheck]),.napp .body code:not([spellcheck]),.napp .body .math:not([spellcheck]),.napp .body .mathb:not([spellcheck])').forEach(e=>e.spellcheck=false)}
@@ -102,22 +174,24 @@ function applyCodeLines(){
       prev=y;return y;
     });
     const html=tops.map((y,i)=>'<i data-n="'+(i+1)+'" style="top:'+Math.round(y)+'px;height:'+lh+'px"></i>').join('');
-    if(g._h!==html){g.innerHTML=html;g._h=html}
+    /* rewrite when the lines moved, or when anything has stripped the positions off the numbers */
+    if(g._h!==html||g.childElementCount!==tops.length||[...g.children].some(x=>!x.style.top)){g.innerHTML=html;g._h=html}
   });
 }
 function applyCodeHL(){
   if(!(window.CSS&&CSS.highlights&&window.Highlight))return;
-  const sets={kw:[],str:[],cmt:[],sys:[]};
+  const sets={kw:[],str:[],cmt:[],sys:[],num:[]};
   document.querySelectorAll('.napp .body pre').forEach(pre=>{
     const lang=(pre.dataset.lang||'').toLowerCase();
-    if(lang&&!['matlab','m','octave'].includes(lang))return;
-    const nodes=[],w=document.createTreeWalker(pre,NodeFilter.SHOW_TEXT,{acceptNode:n=>(n.parentElement&&n.parentElement.closest('.cpy,.lnum'))?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
-    let t,text='';while(t=w.nextNode()){nodes.push([t,text.length]);text+=t.data}
+    const tokens=tokenizerFor(lang);if(!tokens)return;
+    /* a line break can be a <br>: it counts as a newline, or a comment would colour the next line too */
+    const nodes=[],w=document.createTreeWalker(pre,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT,{acceptNode:n=>{const el=n.nodeType===1?n:n.parentElement;if(el&&el.closest('.cpy,.lnum'))return NodeFilter.FILTER_REJECT;return n.nodeType===3||(n.tagName==='BR'&&n.dataset.ui===undefined)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP}});
+    let t,text='';while(t=w.nextNode()){if(t.nodeType===3){nodes.push([t,text.length]);text+=t.data}else text+='\n'}
     if(!text)return;
     const loc=p=>{for(let k=nodes.length-1;k>=0;k--)if(p>=nodes[k][1])return [nodes[k][0],p-nodes[k][1]];return null};
-    matTokens(text).forEach(([type,s,e])=>{
+    tokens(text).forEach(([type,s,e])=>{
       const a=loc(s),b=loc(e-1);if(!a||!b)return;
-      const r=new Range();r.setStart(a[0],a[1]);r.setEnd(b[0],b[1]+1);sets[type].push(r);
+      const r=new Range();r.setStart(a[0],a[1]);r.setEnd(b[0],Math.min(b[1]+1,b[0].data.length));sets[type].push(r);
     });
   });
   for(const k in sets)CSS.highlights.set('mat-'+k,new Highlight(...sets[k]));
@@ -204,7 +278,7 @@ class EditorBase{
    body.querySelectorAll('font').forEach(unwrap);
    /* never inside rendered math or diagrams: KaTeX builds fractions and scripts from plain spans */
    body.querySelectorAll('span').forEach(sp=>{if(!sp.className&&!sp.dataset.c&&!sp.dataset.tex&&!sp.closest('.math,.mathb,.dgm,.katex,[data-ui]'))unwrap(sp)});
-   body.querySelectorAll('p[style],li[style],h1[style],h2[style],h3[style],blockquote[style],pre[style],b[style],i[style],strong[style],em[style]').forEach(x=>x.removeAttribute('style'));
+   body.querySelectorAll('p[style],li[style],h1[style],h2[style],h3[style],blockquote[style],pre[style],b[style],i[style],strong[style],em[style]').forEach(x=>{if(!x.closest('[data-ui]'))x.removeAttribute('style')});   /* the app's own parts keep theirs: code line numbers are placed with it */
    [...body.querySelectorAll('ul>ul,ul>ol,ol>ul,ol>ol')].forEach(l=>{const p=l.previousElementSibling;if(p&&p.tagName==='LI')p.appendChild(l);else{const li=document.createElement('li');l.before(li);li.appendChild(l)}});
    [...body.children].forEach(el=>{
     if(el.tagName==='P'&&el.querySelector('ul,ol,h1,h2,h3,blockquote,pre,p,div,figure'))unwrap(el);
@@ -657,6 +731,16 @@ class EditorBase{
    if(ls){const li=elOf(getSelection().anchorNode).closest('li');if(li)this.setListStyleOf(li,ls)}
   }
  }
+ /* Firefox can put the caret beside the paragraphs instead of in one; text typed there goes into a paragraph so the shortcuts work on it */
+ wrapLoose(){
+  const s=getSelection(),n=s.anchorNode,body=this.body();if(!n||n.nodeType!==3||n.parentElement!==body||!s.isCollapsed)return;
+  const off=s.anchorOffset,inl=x=>x&&(x.nodeType===3||(x.nodeType===1&&x.dataset.ui===undefined&&/^(B|I|STRONG|EM|S|DEL|U|CODE|A|MARK|SUB|SUP|SPAN|BR)$/.test(x.tagName)));
+  let a=n;while(inl(a.previousSibling))a=a.previousSibling;
+  const prev=a.previousElementSibling,p=document.createElement('p');a.before(p);
+  while(inl(p.nextSibling))p.appendChild(p.nextSibling);
+  if(prev&&prev.tagName==='P'&&!prev.className&&zwEmpty(prev)){if(prev.dataset.id)p.dataset.id=prev.dataset.id;prev.remove()}
+  caretAt(n,off);
+ }
  curBlock(){const e=elOf(getSelection().anchorNode);return e&&this.body().contains(e)?e:null}
  onEnterKey(e){
   const s=getSelection(),el=this.curBlock();if(!el||!s.isCollapsed)return false;
@@ -672,11 +756,11 @@ class EditorBase{
   if(blk.tagName==='P'){
    if(txt==='---'){e.preventDefault();const hr=document.createElement('hr');const p=mk(hr);caretStart(p);return true}
    let m;
-   if(m=txt.match(/^```\s*(\w*)\s*$/)){
+   if(m=txt.match(/^```\s*([\w+#.-]*)\s*$/)){
     e.preventDefault();const lang=m[1].toLowerCase();
     if(lang==='mermaid'||lang==='svg'){const d=document.createElement('div');d.className='dgm';if(lang==='svg')d.dataset.lang='svg';d.dataset.src='';d.contentEditable='false';const p=mk(d);this.renderRich(d);this.openRich(d);return true}
     if(lang==='math'||lang==='latex'||lang==='tex'){const d=document.createElement('div');d.className='mathb';d.dataset.tex='';d.contentEditable='false';mk(d);this.renderRich(d);this.openRich(d);return true}
-    const pre=document.createElement('pre');pre.dataset.lang=m[1];pre.innerHTML='<br>';blk.replaceWith(pre);this.renderRich();caretStart(pre);return true;
+    const pre=document.createElement('pre');pre.dataset.lang=m[1];pre.spellcheck=false;pre.innerHTML='<br data-ui="1">';blk.replaceWith(pre);this.renderRich();caretStart(pre);return true;
    }
    if(txt==='$$'){e.preventDefault();const d=document.createElement('div');d.className='mathb';d.dataset.tex='';d.contentEditable='false';mk(d);this.renderRich(d);this.openRich(d);return true}
    if(/^\|.+\|$/.test(txt)&&txt.split('|').length>=3){e.preventDefault();const cells=splitRow(txt);blk.innerHTML='<br>';this.insertBlocks([{k:'table',align:cells.map(()=>''),rows:[{id:uid('r'),c:cells},{id:uid('r'),c:cells.map(()=>'')}]}],blk);return true}
@@ -712,6 +796,9 @@ class EditorBase{
  /* keep a visible empty last line in a code block (placeholder is never saved) */
  fixPre(pre){
   $$('br[data-ui]',pre).forEach(x=>x.remove());
+  /* a closing newline character needs a <br> after it to show; a closing <br> from the browser already does that job */
+  let z=pre.lastChild;while(z&&(z.nodeType===1?z.dataset.ui!==undefined:!z.data))z=z.previousSibling;
+  if(z&&z.nodeName==='BR')return;
   if(/\n$/.test(domInlineToMd(pre,true))){const b=document.createElement('br');b.dataset.ui='1';const cpy=pre.querySelector('.cpy');pre.insertBefore(b,cpy||null)}
  }
  /* ---------- tab, indent, lists ---------- */
@@ -1123,7 +1210,7 @@ class EditorBase{
    const t=e.target;
    if(t.matches&&t.matches('.title')){this.saveNote();return}
    if(t.closest&&t.closest('.body')&&!t.closest('.thr')){
-    let later=false;
+    let later=false;if(!e.isComposing)this.wrapLoose();
     if(e.inputType==='insertText'&&e.data!=null){
      if(/[*~=`_$^]/.test(e.data)&&this.inlineRules()){}
      else if(e.data===' '){later=true;setTimeout(()=>{this.blockRules();this.saveNote();this.onSel()},0)}

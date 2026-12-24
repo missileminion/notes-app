@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION="1.5.8-web";
+const APP_VERSION="1.5.9-web";
 /* Boot: load the local store, first-run notebook, choose the skin, settings sheet, Android back button, keyboard and status bar. */
 let APP=null;
 const SET=()=>loadSettings();
