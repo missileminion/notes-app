@@ -3,6 +3,10 @@
 Each version lists what was added, changed or removed. The version number also shows in the app under Settings.
 The web build is currently ahead of the Android APKs (phone and Boox stay on 1.0.0 until they are rebuilt; the new sync timings apply to them after a rebuild).
 
+## 1.5.10
+
+- Checklists: the boxes sit level with their text on the web and phone. They were placed a fixed distance from the top, about 2 px too low; they are now centred on the line. The Boox was already level.
+
 ## 1.5.9
 
 - Code blocks: line numbers no longer pile up at the top. Saving a note was wiping their positions; the 1.4.7 fix only covered blocks measured too early.
